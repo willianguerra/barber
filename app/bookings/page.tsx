@@ -7,7 +7,7 @@ import { authOptions } from '../_lib/auth';
 import { BookingsSheet } from './_components/booking-list';
 
 export const metadata: Metadata = {
-	title: 'Agendamentos | FSW Barber',
+	title: 'Agendamentos | Stack Barber',
 };
 
 const BookingsPage = async () => {

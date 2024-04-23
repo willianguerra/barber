@@ -31,17 +31,20 @@ export const Header = () => {
 
 	return (
 		<header className="flex items-center justify-between p-5 border-b lg:px-32 bg-background border-secondary">
-			<Link href={'/'} prefetch={true}>
+			<Link href={'/'} prefetch={true} className='flex gap-4 items-center'>
 				<Image 
-					src="/FSW Barber.png" 
-					alt="FSW Barber" 
-					width={120} 
+					src="/logo_blue.png" 
+					alt="stack barber" 
+					width={40} 
 					height={18} 
 				/>
+				<span className='text-2xl'>
+				stack barber
+				</span>
 			</Link>
 
 			<div className='lg:hidden'>
-				<HamburgerMenu />
+				<HamburgerMenu /> 
 			</div>
 
 			<div className='hidden lg:flex lg:gap-2'>

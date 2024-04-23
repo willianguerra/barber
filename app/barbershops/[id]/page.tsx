@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/app/_components/ui/card';
 import { Avatar, AvatarImage } from '@/app/_components/ui/avatar';
 import { Smartphone } from 'lucide-react';
 import CopyButton from '@/app/_components/copy-button';
+import Link from 'next/link';
 
 export async function generateMetadata({
 	params,
@@ -75,9 +76,9 @@ const BarbershopDetails = async ({ params }: BarbershopPageProps) => {
 					<CardContent className='flex flex-col gap-4 p-3'>
 						<div className='flex flex-col gap-6'>
 							<div className='relative h-48 w-full group overflow-hidden rounded-b-2xl cursor-default'>
-								<Image 
-									fill 
-									src={'/fswbackground-map.png'} 
+								<Image
+									fill
+									src={'/fswbackground-map.png'}
 									alt='Mapa do local da reserva'
 									className='object-cover group-hover:scale-125 transition-all group-hover:transition-all'
 								/>
@@ -88,7 +89,7 @@ const BarbershopDetails = async ({ params }: BarbershopPageProps) => {
 											<Avatar className='size-8 md:size-12'>
 												<AvatarImage src={barbershop?.imageUrl ?? 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'} />
 											</Avatar>
-												
+
 											<div className='flex flex-col'>
 												<h3 className='text-base md:text-lg font-bold text-white'>{barbershop?.name}</h3>
 												<p className='text-gray-400 text-xs md:text-sm'>{barbershop?.address}</p>
@@ -108,12 +109,12 @@ const BarbershopDetails = async ({ params }: BarbershopPageProps) => {
 									<div className='flex justify-between items-center'>
 										<h3 className='flex gap-2'>
 											<Smartphone size={24} />
-												&#40;11&#41; 99999-9999
+											&#40;11&#41; 99999-9999
 										</h3>
 
 										<Button variant='secondary'>
 											<CopyButton textToCopy={'(11) 99999-9999'}>
-													Copiar
+												Copiar
 											</CopyButton>
 										</Button>
 									</div>
@@ -121,12 +122,12 @@ const BarbershopDetails = async ({ params }: BarbershopPageProps) => {
 									<div className='flex justify-between items-center'>
 										<h3 className='flex gap-2'>
 											<Smartphone size={24} />
-												&#40;11&#41; 92929-9292
+											&#40;11&#41; 92929-9292
 										</h3>
 
 										<Button variant='secondary'>
 											<CopyButton textToCopy={'(11) 92929-9292'}>
-													Copiar
+												Copiar
 											</CopyButton>
 										</Button>
 									</div>
@@ -165,16 +166,21 @@ const BarbershopDetails = async ({ params }: BarbershopPageProps) => {
 
 								<div className='flex justify-between items-center py-6'>
 									<h2>Em parceria com</h2>
-									<Image 
-										src="/FSW Barber.png" 
-										alt="FSW Barber" 
-										width={140} 
-										height={24} 
-									/>
+									<Link href={'/'} prefetch={true} className='flex gap-4 items-center'>
+										<Image
+											src="/logo_blue.png"
+											alt="stack barber"
+											width={40}
+											height={18}
+										/>
+										<span className='text-2xl'>
+											stack barber
+										</span>
+									</Link>
 								</div>
 							</div>
 						</div>
-							
+
 					</CardContent>
 				</Card>
 			</div>

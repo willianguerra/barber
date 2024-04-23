@@ -19,8 +19,8 @@ import { useRouter } from 'next/navigation';
 export const BarbershopHeader = () => {
 
 	const [isUserAuth, setUserAuth] = React.useState(false);
-	
-	const {data, status} = useSession();
+
+	const { data, status } = useSession();
 	const router = useRouter();
 
 	const handleToBookings = () => {
@@ -30,7 +30,7 @@ export const BarbershopHeader = () => {
 			setUserAuth(true);
 		}
 	};
-  
+
 	return (
 		<div className='absolute top-0 z-50 w-full p-5 lg:px-32 sm:bg-background sm:border-b sm:border-secondary sm:static'>
 			<div className='flex justify-between sm:hidden'>
@@ -40,15 +40,18 @@ export const BarbershopHeader = () => {
 			</div>
 
 			<div className='hidden sm:flex sm:justify-between sm:items-center'>
-				<Link href={'/'} prefetch={true}>
-					<Image 
-						src="/FSW Barber.png" 
-						alt="FSW Barber" 
-						width={120} 
-						height={18} 
+				<Link href={'/'} prefetch={true} className='flex gap-4 items-center'>
+					<Image
+						src="/logo_blue.png"
+						alt="stack barber"
+						width={40}
+						height={18}
 					/>
+					<span className='text-2xl'>
+						stack barber
+					</span>
 				</Link>
-                      
+
 				<div className='hidden sm:block lg:hidden'>
 					<HamburgerMenu />
 				</div>
@@ -58,24 +61,24 @@ export const BarbershopHeader = () => {
 				</div>
 
 				<div className='hidden lg:flex lg:gap-2'>
-					<Button 
-						variant={'ghost'} 
+					<Button
+						variant={'ghost'}
 						onClick={handleToBookings}
 						className='flex items-center justify-start gap-2'>
 						<CalendarDays size={16} />
-                Agendamentos
+						Agendamentos
 					</Button>
 
 					{status === 'unauthenticated' && (
 						<Dialog open={isUserAuth} onOpenChange={setUserAuth}>
 							<DialogTrigger asChild>
-								<Button 
+								<Button
 									className='flex items-center justify-start gap-2 rounded-lg'>
 									<UserCircle2Icon size={16} />
-                    Perfil
+									Perfil
 								</Button>
 							</DialogTrigger>
-										
+
 							<SignInDialog />
 						</Dialog>
 					)}
@@ -85,10 +88,10 @@ export const BarbershopHeader = () => {
 							<DialogTrigger asChild>
 								<div className='flex items-center gap-2 px-4 rounded-md cursor-pointer hover:bg-secondary/70'>
 									<Image
-										src={data?.user?.image ?? 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'} 
-										alt={data?.user?.name ?? 'Erro ao carregar imagem!'} 
-										width={28} 
-										height={28} 
+										src={data?.user?.image ?? 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'}
+										alt={data?.user?.name ?? 'Erro ao carregar imagem!'}
+										width={28}
+										height={28}
 										className='rounded-full'
 									/>
 									<h2 className='font-bold tracking-tighter'>
