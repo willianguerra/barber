@@ -1,6 +1,6 @@
-# stack barber
+# Empresa Testebarber
 
-**stack barber** é um projeto que contem um catálogo de barbearias e cabeleireiros, onde é possível fazer reservas e buscar as barbearias, quando necessário, realizar o cancelamento.
+**Empresa Testebarber** é um projeto que contem um catálogo de barbearias e cabeleireiros, onde é possível fazer reservas e buscar as barbearias, quando necessário, realizar o cancelamento.
 
 ## Construído Com
 

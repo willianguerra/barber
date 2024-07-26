@@ -29,30 +29,14 @@ async function seedDatabase() {
 		];
 		// Nomes criativos para as barbearias
 		const creativeNames = [
-			'Barbearia Vintage',
-			'Corte & Estilo',
-			'Barba & Navalha',
-			'The Dapper Den',
-			'Cabelo & Cia.',
-			'Machado & Tesoura',
-			'Barbearia Elegance',
-			'Aparência Impecável',
-			'Estilo Urbano',
-			'Estilo Clássico',
+			'Fabricio',
+			'Cleiton',
 		];
 
 		// Endereços fictícios para as barbearias
 		const addresses = [
 			'Rua da Barbearia, 123',
 			'Avenida dos Cortes, 456',
-			'Praça da Barba, 789',
-			'Travessa da Navalha, 101',
-			'Alameda dos Estilos, 202',
-			'Estrada do Machado, 303',
-			'Avenida Elegante, 404',
-			'Praça da Aparência, 505',
-			'Rua Urbana, 606',
-			'Avenida Clássica, 707',
 		];
 
 		const services = [
@@ -96,7 +80,7 @@ async function seedDatabase() {
 
 		// Criar 10 barbearias com nomes e endereços fictícios
 		const barbershops = [];
-		for (let i = 0; i < 10; i++) {
+		for (let i = 0; i < 3; i++) {
 			const name = creativeNames[i];
 			const address = addresses[i];
 			const imageUrl = images[i];

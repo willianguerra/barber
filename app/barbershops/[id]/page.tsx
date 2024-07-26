@@ -169,12 +169,12 @@ const BarbershopDetails = async ({ params }: BarbershopPageProps) => {
 									<Link href={'/'} prefetch={true} className='flex gap-4 items-center'>
 										<Image
 											src="/logo_blue.png"
-											alt="stack barber"
+											alt="Empresa Testebarber"
 											width={40}
 											height={18}
 										/>
 										<span className='text-2xl'>
-											stack barber
+											Empresa Testebarber
 										</span>
 									</Link>
 								</div>

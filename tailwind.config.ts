@@ -16,6 +16,8 @@ const config = {
 		},
 		extend: {
 			colors: {
+				loginBack: 'var(--loginBack)',
+				inputLogin: '#1F2029',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
@@ -78,7 +80,7 @@ const config = {
 			screens: {
 				'minimal': '320px',
 				'2minimal': '375px',
-				
+
 				'xs': '480px',
 				'2xs': '560px',
 
@@ -87,16 +89,17 @@ const config = {
 
 				'md': '830px',
 				'2md': '960px',
-				
+
 				'lg': '1024px',
 				'2lg': '1280px',
 
 				'xl': '1440px',
 				'2xl': '1536px',
-				'3xl': '1920px',				
+				'3xl': '1920px',
 			},
 			backgroundImage: {
 				'background-home-desktop': 'url(/background-fswbarber.jpeg)',
+				'bg-login': 'url(/bg_login.jpg)',
 			},
 			transitionDelay: {
 				'-delay1': '-250ms',

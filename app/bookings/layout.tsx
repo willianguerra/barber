@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 		shortcut: { url: '/favicon.svg' },
 	},
 	title: {
-		template: 'stack barber',
-		default: 'stack barber',
+		template: 'Empresa Testebarber',
+		default: 'Empresa Testebarber',
 	},
 	description: 'Catálogos de barbearias em sua mão',
 };
