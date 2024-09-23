@@ -3,7 +3,7 @@
 **stack barber** é um projeto que contem um catálogo de barbearias e cabeleireiros, onde é possível fazer reservas e buscar as barbearias, quando necessário, realizar o cancelamento.
 
 ## Construído Com 
-
+ 
 O projeto foi desenvolvido utilizando as seguintes tecnologias:
 
 - [Next.js](https://nextjs.org/) - Framework web base do projeto.
