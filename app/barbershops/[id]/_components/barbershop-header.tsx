@@ -43,12 +43,12 @@ export const BarbershopHeader = () => {
 				<Link href={'/'} prefetch={true} className='flex gap-4 items-center'>
 					<Image
 						src="/logo_blue.png"
-						alt="Empresa Testebarber"
+						alt="stack barber"
 						width={40}
 						height={18}
 					/>
 					<span className='text-2xl'>
-						Empresa Testebarber
+						stack barber
 					</span>
 				</Link>
 

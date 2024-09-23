@@ -14,7 +14,7 @@ export async function generateMetadata({
 	searchParams,
 }: BarbershopPageProps) {
 	return {
-		title: `Resultados para "${searchParams.search}" | Empresa TesteBarber`,
+		title: `Resultados para "${searchParams.search}" | stack barber`,
 	};
 }
 
