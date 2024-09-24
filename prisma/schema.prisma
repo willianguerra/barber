@@ -86,3 +86,32 @@ model VerificationToken {
 
   @@unique([identifier, token])
 }
+
+model Funcionarios {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  oab       String
+  atividade String
+  imagem    String?
+  descricao String
+  createdAt DateTime @default(now())
+}
+
+model Hero {
+  id        Int      @id @default(autoincrement())
+  descricao String
+  imagem    String?
+  botao     String
+  link      String
+  createdAt DateTime @default(now())
+}
+
+model Feedback {
+  id         Int      @id @default(autoincrement())
+  comentario String
+  imagem     String?
+  nome       String
+  avalicao   Int
+  email      String
+  createdAt  DateTime @default(now())
+}
