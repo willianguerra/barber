@@ -16,7 +16,7 @@ import {
 	TooltipProvider
 } from '@/app/_components/ui/tooltip';
 import { useContext } from 'react';
-import { AuthContext } from '@/app/contexts/AuthContexts';
+import { AuthContext } from '@/app/_providers/adminAuthProvider';
 
 interface MenuProps {
   isOpen: boolean | undefined;

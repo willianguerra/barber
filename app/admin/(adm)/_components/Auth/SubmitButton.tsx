@@ -11,7 +11,7 @@ export default function SubmitButton({
 	buttonTitle,
 }: SubmitButtonProps) {
 	return (
-		<Button type="submit" disabled={loading}>
+		<Button disabled={loading}>
 			{loading ? (
 				<span className="flex gap-2">
 					<span>{buttonTitle}</span>

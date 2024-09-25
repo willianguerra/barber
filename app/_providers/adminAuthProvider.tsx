@@ -3,13 +3,13 @@ import { createContext, useState, ReactNode } from 'react';
 import axios from 'axios';
 import { UserAuthenticatedProps, UserLoginProps } from '@/app/@types/UserProps';
 
-interface AuthProviderProps {
-  children: ReactNode;
+interface AdminAuthProviderProps {
+	children: ReactNode;
 }
 
 export const AuthContext = createContext<any>(undefined);
 
-export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+export const AdminAuthProvider: React.FC<AdminAuthProviderProps> = ({ children }) => {
 	const storedUser = typeof window !== 'undefined' ? localStorage.getItem('AUTH_STACK_BARBER') : null;
 	const [user, setUser] = useState<UserAuthenticatedProps | null>(storedUser ? JSON.parse(storedUser) : null);
 

@@ -14,25 +14,30 @@ export default function AdminPanelLayout({
 }: {
 	children: React.ReactNode
 }) {
-	console.log('asdasd');
 	const sidebar = useStore(useSidebarToggle, (state: any) => state);
 	const [loading, setLoading] = useState(true);
 	const router = useRouter();
+
 	useEffect(() => {
 		const storedUser = typeof window !== 'undefined' ? localStorage.getItem('AUTH_STACK_BARBER') : null;
 
 		if (!storedUser) {
-			console.log('asdasd2');
-			router.push('/login');
-			return;
-
-		}
-		const auth = JSON.parse(storedUser);
-
-		if (!auth) {
-			router.push('/login');
+			router.push('/admin/login');
 			return;
 		}
+
+		try {
+			const auth = JSON.parse(storedUser);
+			if (!auth) {
+				router.push('/admin/login');
+				return;
+			}
+		} catch (error) {
+			// Se houver erro ao parsear o localStorage
+			router.push('/admin/login');
+			return;
+		}
+
 		setLoading(false);
 	}, [router]);
 
@@ -46,9 +51,6 @@ export default function AdminPanelLayout({
 			</div>
 		);
 	}
-
-	if (!sidebar) return null;
-
 
 	return (
 		<>

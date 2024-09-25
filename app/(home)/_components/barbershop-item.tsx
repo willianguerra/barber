@@ -1,12 +1,12 @@
 import Image from 'next/image';
 
-import { Barbershop } from '@prisma/client';
 
 import { Card, CardContent } from '@/app/_components/ui/card';
 import { Button } from '@/app/_components/ui/button';
 import { Badge } from '../../_components/ui/badge';
 import { StarIcon } from 'lucide-react';
 import Link from 'next/link';
+import { Barbershop } from '@prisma/client';
 
 interface BarbershopItemProps {
 	barbershop: Barbershop

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 
-import '@/app/style_admin.css';
 import AdminPanelLayout from './_components/admin-panel/admin-panel-layout';
 
 export const metadata: Metadata = {

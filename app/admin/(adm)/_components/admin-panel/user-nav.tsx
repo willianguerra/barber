@@ -21,7 +21,7 @@ import {
 	DropdownMenuTrigger,
 } from '@/app/_components/ui/dropdown-menu';
 import { useContext } from 'react';
-import { AuthContext } from '@/app/contexts/AuthContexts';
+import { AuthContext } from '@/app/_providers/adminAuthProvider';
 import { useRouter } from 'next/navigation';
 
 export function UserNav() {

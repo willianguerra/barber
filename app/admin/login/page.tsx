@@ -15,7 +15,7 @@ import {
 	FormMessage,
 } from '../../_components/ui/form';
 import { Input } from '../../_components/ui/input';
-import { AuthContext } from '@/app/contexts/AuthContexts';
+import { AuthContext } from '@/app/_providers/adminAuthProvider';
 import SubmitButton from '../(adm)/_components/Auth/SubmitButton';
 import HookFormPasswordInput from '../(adm)/_components/Auth/HookFormPasswordInput';
 
@@ -69,12 +69,16 @@ export default function Login() {
 					<div className="grid gap-2 text-center">
 						<h1 className="text-5xl font-bold text-left">Bem vindo de volta! 👋</h1>
 						<p className="text-balance text-left text-muted-foreground">
-              Insira suas credenciais para prosseguir
+							Insira suas credenciais para prosseguir
 						</p>
 					</div>
 					<Separator />
 					<Form {...form}>
-						<form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4">
+						<form onSubmit={(e) => {
+							e.preventDefault(); // Prevenir comportamento padrão
+							form.handleSubmit(onSubmit)(e); // Chamando o handleSubmit do React Hook Form
+						}}
+						className="grid gap-4">
 							<FormField
 								control={form.control}
 								name="email"
@@ -90,7 +94,7 @@ export default function Login() {
 									</div>
 								)}
 							/>
-							<HookFormPasswordInput form={form}  />
+							<HookFormPasswordInput form={form} />
 							{message ? <p className="text-red-600">{message}</p> : null}
 							<SubmitButton loading={isFormLoading} buttonTitle="Login" />
 						</form>
