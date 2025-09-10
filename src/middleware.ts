@@ -3,6 +3,7 @@ import { auth } from './lib/auth';
 
 export async function middleware(req: NextRequest) {
   const session = await auth();
+  console.log('middleware', session);
 
   if (!session?.user || session.user.role !== 'admin') {
     return NextResponse.redirect(new URL('/', req.url));

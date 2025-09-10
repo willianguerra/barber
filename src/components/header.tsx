@@ -28,7 +28,7 @@ export const Header = () => {
     }
   };
 
-  console.log(data);
+  console.log('header', data);
 
   return (
     <header className='bg-background border-secondary flex items-center justify-between border-b p-5 lg:px-32'>
