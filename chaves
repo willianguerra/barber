@@ -1,4 +1,0 @@
-DATABASE_URL="postgresql://postgres.achosjvacezozybiwvby:Guerrinha@3004@aws-0-sa-east-1.pooler.supabase.com:6543/postgres"
-GOOGLE_CLIENT_ID="955944904641-1aq4pu4tkaui3qn1idfirsvnteqtlr4j.apps.googleusercontent.com"
-GOOGLE_CLIENT_SECRET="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"
-NEXT_AUTH_SECRET="lK9yYlMu9jAylehdTn1j4EWfqoReItZGecfzpj6SQ4jrQyKEk5HiHOUvlpCt54A/"

@@ -1,117 +1,99 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:dev.db"
 }
 
-model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  accounts      Account[]
-  sessions      Session[]
-  bookings      Booking[]
+model Usuario {
+  id           String        @id @default(uuid())
+  nome         String
+  email        String        @unique
+  senha        String
+  foto         String
+  telefone     String?
+  role         String        @default("cliente")
+  criadoEm     DateTime      @default(now())
+  atualizadoEm DateTime      @updatedAt
+  agendamentos Agendamento[]
+  Avaliacao    Avaliacao[]
 }
 
-model Barbershop {
-  id       String    @id @default(uuid())
-  name     String
-  address  String
-  imageUrl String
-  services Service[]
-  bookings Booking[]
+model Funcionario {
+  id               String            @id @default(uuid())
+  nome             String
+  email            String            @unique
+  foto             String
+  telefone         String?
+  criadoEm         DateTime          @default(now())
+  atualizadoEm     DateTime          @updatedAt
+  agendamentos     Agendamento[]
+  Avaliacao        Avaliacao[]
+  disponibilidades Disponibilidade[]
+  servicos         Servico[]         @relation("FuncionarioToServico")
 }
 
-model Service {
-  id           String     @id @default(uuid())
-  name         String
-  price        Decimal    @db.Decimal(10, 2)
-  description  String
-  imageUrl     String
-  barbershopId String
-  barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
-  bookings     Booking[]
+model Servico {
+  id           String        @id @default(uuid())
+  nome         String
+  duracao      Int
+  preco        Decimal
+  foto         String?
+  color        String
+  criadoEm     DateTime      @default(now())
+  atualizadoEm DateTime      @updatedAt
+  agendamentos Agendamento[]
+  funcionarios Funcionario[] @relation("FuncionarioToServico")
 }
 
-model Booking {
-  id           String     @id @default(uuid())
-  userId       String
-  serviceId    String
-  barbershopId String
-  user         User       @relation(fields: [userId], references: [id])
-  service      Service    @relation(fields: [serviceId], references: [id])
-  barbershop   Barbershop @relation(fields: [barbershopId], references: [id])
-  date         DateTime
+model Disponibilidade {
+  id            String      @id @default(uuid())
+  funcionarioId String
+  diaSemana     Int
+  inicio        String
+  fim           String
+  criadoEm      DateTime    @default(now())
+  atualizadoEm  DateTime    @updatedAt
+  funcionario   Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
 }
 
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
+model Agendamento {
+  id                String      @id @default(uuid())
+  usuarioId         String
+  funcionarioId     String
+  servicoId         String
+  data              DateTime
+  status            String      @default("PENDENTE")
+  canceladoEm       DateTime?
+  reagendadoEm      DateTime?
+  prazoCancelamento DateTime?
+  criadoEm          DateTime    @default(now())
+  atualizadoEm      DateTime    @updatedAt
+  servico           Servico     @relation(fields: [servicoId], references: [id])
+  funcionario       Funcionario @relation(fields: [funcionarioId], references: [id])
+  usuario           Usuario     @relation(fields: [usuarioId], references: [id])
+  pagamento         Pagamento?
 }
 
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+model Pagamento {
+  id            String      @id @default(uuid())
+  agendamentoId String      @unique
+  valor         Decimal
+  status        String      @default("PENDENTE")
+  criadoEm      DateTime    @default(now())
+  atualizadoEm  DateTime    @updatedAt
+  agendamento   Agendamento @relation(fields: [agendamentoId], references: [id])
 }
 
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-
-  @@unique([identifier, token])
-}
-
-model Funcionarios {
-  id        Int      @id @default(autoincrement())
-  nome      String
-  oab       String
-  atividade String
-  imagem    String?
-  descricao String
-  createdAt DateTime @default(now())
-}
-
-model Hero {
-  id        Int      @id @default(autoincrement())
-  descricao String
-  imagem    String?
-  botao     String
-  link      String
-  createdAt DateTime @default(now())
-}
-
-model Feedback {
-  id         Int      @id @default(autoincrement())
-  comentario String
-  imagem     String?
-  nome       String
-  avalicao   Int
-  email      String
-  createdAt  DateTime @default(now())
+model Avaliacao {
+  id            String      @id @default(uuid())
+  usuarioId     String
+  funcionarioId String
+  nota          Int
+  comentario    String?
+  criadoEm      DateTime    @default(now())
+  funcionario   Funcionario @relation(fields: [funcionarioId], references: [id])
+  usuario       Usuario     @relation(fields: [usuarioId], references: [id])
 }

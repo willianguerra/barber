@@ -2,121 +2,152 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-async function seedDatabase() {
-	try {
-		const images = [
-			'https://utfs.io/f/c97a2dc9-cf62-468b-a851-bfd2bdde775f-16p.png',
-			'https://utfs.io/f/45331760-899c-4b4b-910e-e00babb6ed81-16q.png',
-			'https://utfs.io/f/5832df58-cfd7-4b3f-b102-42b7e150ced2-16r.png',
-			'https://utfs.io/f/7e309eaa-d722-465b-b8b6-76217404a3d3-16s.png',
-			'https://utfs.io/f/178da6b6-6f9a-424a-be9d-a2feb476eb36-16t.png',
-			'https://utfs.io/f/2f9278ba-3975-4026-af46-64af78864494-16u.png',
-			'https://utfs.io/f/988646ea-dcb6-4f47-8a03-8d4586b7bc21-16v.png',
-			'https://utfs.io/f/60f24f5c-9ed3-40ba-8c92-0cd1dcd043f9-16w.png',
-			'https://utfs.io/f/f64f1bd4-59ce-4ee3-972d-2399937eeafc-16x.png',
-			'https://utfs.io/f/e995db6d-df96-4658-99f5-11132fd931e1-17j.png',
-			'https://utfs.io/f/3bcf33fc-988a-462b-8b98-b811ee2bbd71-17k.png',
-			'https://utfs.io/f/5788be0e-2307-4bb4-b603-d9dd237950a2-17l.png',
-			'https://utfs.io/f/6b0888f8-b69f-4be7-a13b-52d1c0c9cab2-17m.png',
-			'https://utfs.io/f/ef45effa-415e-416d-8c4a-3221923cd10f-17n.png',
-			'https://utfs.io/f/ef45effa-415e-416d-8c4a-3221923cd10f-17n.png',
-			'https://utfs.io/f/a55f0f39-31a0-4819-8796-538d68cc2a0f-17o.png',
-			'https://utfs.io/f/5c89f046-80cd-4443-89df-211de62b7c2a-17p.png',
-			'https://utfs.io/f/23d9c4f7-8bdb-40e1-99a5-f42271b7404a-17q.png',
-			'https://utfs.io/f/9f0847c2-d0b8-4738-a673-34ac2b9506ec-17r.png',
-			'https://utfs.io/f/07842cfb-7b30-4fdc-accc-719618dfa1f2-17s.png',
-			'https://utfs.io/f/0522fdaf-0357-4213-8f52-1d83c3dcb6cd-18e.png',
-		];
-		// Nomes criativos para as barbearias
-		const creativeNames = [
-			'Fabricio',
-			'Cleiton',
-		];
+async function main() {
+  // Criando usuários
+  const usuario1 = await prisma.usuario.create({
+    data: {
+      nome: 'João Silva',
+      email: 'joao@email.com',
+      senha: 'senha123',
+      foto: '/uploads/not-picture.png',
+      telefone: '11987654321'
+    }
+  });
 
-		// Endereços fictícios para as barbearias
-		const addresses = [
-			'Rua da Barbearia, 123',
-			'Avenida dos Cortes, 456',
-		];
+  const usuario2 = await prisma.usuario.create({
+    data: {
+      nome: 'Maria Oliveira',
+      email: 'maria@email.com',
+      senha: 'senha456',
+      foto: '/uploads/not-picture.png',
+      telefone: '11976543210'
+    }
+  });
 
-		const services = [
-			{
-				name: 'Corte de Cabelo',
-				description: 'Estilo personalizado com as últimas tendências.',
-				price: 60.0,
-				imageUrl: 'https://utfs.io/f/0ddfbd26-a424-43a0-aaf3-c3f1dc6be6d1-1kgxo7.png',
-			},
-			{
-				name: 'Barba',
-				description: 'Modelagem completa para destacar sua masculinidade.',
-				price: 40.0,
-				imageUrl: 'https://utfs.io/f/e6bdffb6-24a9-455b-aba3-903c2c2b5bde-1jo6tu.png',
-			},
-			{
-				name: 'Pézinho',
-				description: 'Acabamento perfeito para um visual renovado.',
-				price: 35.0,
-				imageUrl: 'https://utfs.io/f/8a457cda-f768-411d-a737-cdb23ca6b9b5-b3pegf.png',
-			},
-			{
-				name: 'Sobrancelha',
-				description: 'Expressão acentuada com modelagem precisa.',
-				price: 20.0,
-				imageUrl: 'https://utfs.io/f/2118f76e-89e4-43e6-87c9-8f157500c333-b0ps0b.png',
-			},
-			{
-				name: 'Massagem',
-				description: 'Relaxe com uma massagem revigorante.',
-				price: 50.0,
-				imageUrl: 'https://utfs.io/f/c4919193-a675-4c47-9f21-ebd86d1c8e6a-4oen2a.png',
-			},
-			{
-				name: 'Hidratação',
-				description: 'Hidratação profunda para cabelo e barba.',
-				price: 25.0,
-				imageUrl: 'https://utfs.io/f/6cf53916-0096-4d31-ac5e-1b504efad89c-28jn.png',
-			},
-		];
+  // Criando funcionários
+  const funcionario1 = await prisma.funcionario.create({
+    data: {
+      nome: 'Carlos Mendes',
+      email: 'carlos@email.com',
+      foto: 'https://static.wixstatic.com/media/4c82981e961041ae9b1a50b5895e47ae.jpg/v1/fill/w_640,h_760,al_t,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/4c82981e961041ae9b1a50b5895e47ae.jpg',
+      telefone: '11999999999'
+    }
+  });
 
-		// Criar 10 barbearias com nomes e endereços fictícios
-		const barbershops = [];
-		for (let i = 0; i < 3; i++) {
-			const name = creativeNames[i];
-			const address = addresses[i];
-			const imageUrl = images[i];
+  const funcionario2 = await prisma.funcionario.create({
+    data: {
+      nome: 'Felipe Santos',
+      email: 'felipe@email.com',
+      foto: 'https://img.freepik.com/fotos-gratis/barbeiro-fazendo-a-barba-e-contornando-a-barba-de-um-cliente_23-2148985730.jpg',
+      telefone: '11988888888'
+    }
+  });
 
-			const barbershop = await prisma.barbershop.create({
-				data: {
-					name,
-					address,
-					imageUrl: imageUrl,
-				},
-			});
+  // Criando serviços
+  const servico1 = await prisma.servico.create({
+    data: {
+      nome: 'Corte Masculino',
+      color: 'blue',
+      duracao: 30,
+      preco: 40.0,
+      foto: 'https://utfs.io/f/0ddfbd26-a424-43a0-aaf3-c3f1dc6be6d1-1kgxo7.png',
+      funcionarios: {
+        connect: [{ id: funcionario1.id }, { id: funcionario2.id }]
+      }
+    }
+  });
 
-			for (const service of services) {
-				await prisma.service.create({
-					data: {
-						name: service.name,
-						price: service.price,
-						imageUrl: service.imageUrl,
-						description: service.description,
-						barbershop: {
-							connect: {
-								id: barbershop.id,
-							},
-						},
-					},
-				});
-			}
+  const servico2 = await prisma.servico.create({
+    data: {
+      nome: 'Barba Completa',
+      duracao: 20,
+      color: 'green',
+      preco: 25.0,
+      foto: 'https://utfs.io/f/e6bdffb6-24a9-455b-aba3-903c2c2b5bde-1jo6tu.png',
+      funcionarios: {
+        connect: [{ id: funcionario2.id }]
+      }
+    }
+  });
 
-			barbershops.push(barbershop);
-		}
+  // Criando disponibilidades
+  await prisma.disponibilidade.createMany({
+    data: [
+      {
+        funcionarioId: funcionario1.id,
+        diaSemana: 1,
+        inicio: '09:00',
+        fim: '18:00'
+      },
+      {
+        funcionarioId: funcionario2.id,
+        diaSemana: 3,
+        inicio: '10:00',
+        fim: '19:00'
+      }
+    ]
+  });
 
-		// Fechar a conexão com o banco de dados
-		await prisma.$disconnect();
-	} catch (error) {
-		console.error('Erro ao criar as barbearias:', error);
-	}
+  // Criando agendamentos
+  const agendamento1 = await prisma.agendamento.create({
+    data: {
+      usuarioId: usuario1.id,
+      funcionarioId: funcionario1.id,
+      servicoId: servico1.id,
+      data: new Date('2024-03-10T14:00:00Z'),
+      status: 'CONFIRMADO'
+    }
+  });
+
+  const agendamento2 = await prisma.agendamento.create({
+    data: {
+      usuarioId: usuario2.id,
+      funcionarioId: funcionario2.id,
+      servicoId: servico2.id,
+      data: new Date('2024-03-11T15:30:00Z'),
+      status: 'PENDENTE'
+    }
+  });
+
+  // Criando pagamentos
+  await prisma.pagamento.createMany({
+    data: [
+      {
+        agendamentoId: agendamento1.id,
+        valor: 40.0,
+        status: 'PAGO'
+      },
+      {
+        agendamentoId: agendamento2.id,
+        valor: 25.0,
+        status: 'PENDENTE'
+      }
+    ]
+  });
+
+  // Criando avaliações
+  await prisma.avaliacao.createMany({
+    data: [
+      {
+        usuarioId: usuario1.id,
+        funcionarioId: funcionario1.id,
+        nota: 5,
+        comentario: 'Ótimo corte, muito atencioso!'
+      },
+      {
+        usuarioId: usuario2.id,
+        funcionarioId: funcionario2.id,
+        nota: 4,
+        comentario: 'Bom serviço, mas poderia ser mais rápido.'
+      }
+    ]
+  });
 }
 
-seedDatabase();
+main()
+  .catch((e) => {
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
