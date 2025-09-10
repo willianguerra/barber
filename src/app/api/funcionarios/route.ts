@@ -1,8 +1,14 @@
 /* eslint-disable no-console */
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { promises as fs } from 'fs';
-import path from 'path';
+import { v2 as cloudinary } from 'cloudinary';
+
+// Configuração do Cloudinary
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
 
 export async function POST(req: Request) {
   try {
@@ -21,13 +27,13 @@ export async function POST(req: Request) {
       );
     }
 
-    // Cria o funcionário com a foto vazia inicialmente (será atualizada depois se houver)
+    // Cria o funcionário com a foto vazia inicialmente
     let funcionario = await prisma.funcionario.create({
       data: {
         nome,
         email,
         telefone,
-        foto: '' // Atualizaremos depois se houver arquivo
+        foto: '' // será atualizado se houver upload
       }
     });
 
@@ -36,22 +42,26 @@ export async function POST(req: Request) {
       const arrayBuffer = await fotoFile.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
 
-      // Cria diretório /public/uploads se não existir
-      const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
-      await fs.mkdir(uploadsDir, { recursive: true });
+      const uploadResult = await new Promise<any>((resolve, reject) => {
+        cloudinary.uploader
+          .upload_stream(
+            {
+              folder: 'funcionarios', // opcional: organiza em pasta
+              public_id: funcionario.id.toString(), // usa o ID como nome
+              overwrite: true
+            },
+            (error, result) => {
+              if (error) reject(error);
+              else resolve(result);
+            }
+          )
+          .end(buffer);
+      });
 
-      // Usa o ID do funcionário como nome do arquivo
-      const extension = path.extname(fotoFile.name) || '.jpg';
-      const fileName = `${funcionario.id}${extension}`;
-      const filePath = path.join(uploadsDir, fileName);
-      await fs.writeFile(filePath, buffer);
-
-      const relativePath = `/uploads/${fileName}`;
-
-      // Atualiza o caminho da foto no banco
+      // Atualiza o caminho da foto no banco (Cloudinary secure_url)
       funcionario = await prisma.funcionario.update({
         where: { id: funcionario.id },
-        data: { foto: relativePath }
+        data: { foto: uploadResult.secure_url }
       });
     }
 

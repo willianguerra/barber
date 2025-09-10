@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma'; // ajuste o caminho conforme sua estrutura
+import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { promises as fs } from 'fs';
-import path from 'path';
+import { v2 as cloudinary } from 'cloudinary';
+
+// Configuração do Cloudinary
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
 
 export async function POST(req: Request) {
   try {
-    // Obtém os dados enviados via multipart/form-data
     const formData = await req.formData();
     const nome = formData.get('nome') as string;
     const email = formData.get('email') as string;
@@ -16,8 +21,7 @@ export async function POST(req: Request) {
     const image = formData.get('image') as string;
     const isGoogleProvider = formData.get('google') === 'true';
 
-    // Valida campos obrigatórios:
-    // Se não for login social, o arquivo de foto é obrigatório
+    // Validação básica
     if (!nome || !email || !senha || (!isGoogleProvider && !fotoFile)) {
       return NextResponse.json(
         { error: 'Campos obrigatórios não informados.' },
@@ -25,7 +29,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Validação: verifica se já existe um usuário com o email informado
+    // Validação: email único
     const existingUserByEmail = await prisma.usuario.findUnique({
       where: { email }
     });
@@ -36,7 +40,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Validação: se telefone for informado, verifica se já existe um usuário com o mesmo telefone
+    // Validação: telefone único
     if (telefone) {
       const existingUserByTelefone = await prisma.usuario.findFirst({
         where: { telefone }
@@ -51,43 +55,45 @@ export async function POST(req: Request) {
 
     // Criptografa a senha
     const hashedPassword = await bcrypt.hash(senha, 10);
-    console.log(hashedPassword);
 
-    // Cria o usuário inicialmente sem a foto (campo temporário vazio)
+    // Cria o usuário inicialmente
     let usuario = await prisma.usuario.create({
       data: {
         nome,
         email,
         senha: hashedPassword,
-        foto: isGoogleProvider ? image : '', // Será atualizado após o upload da imagem se não for Google
+        foto: isGoogleProvider ? image : '', // será atualizado após upload
         telefone: telefone || undefined,
         role: 'cliente'
       }
     });
 
-    if (!isGoogleProvider) {
-      // Processa o arquivo da foto
+    // Upload no Cloudinary caso não seja Google
+    if (!isGoogleProvider && fotoFile) {
       const file = fotoFile as File;
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
 
-      // Define a pasta para salvar a imagem (pasta public/uploads)
-      const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
-      await fs.mkdir(uploadsDir, { recursive: true });
+      const uploadResult = await new Promise<any>((resolve, reject) => {
+        cloudinary.uploader
+          .upload_stream(
+            {
+              folder: 'usuarios', // opcional: organiza em pasta
+              public_id: usuario.id.toString(), // usa o ID como nome
+              overwrite: true
+            },
+            (error, result) => {
+              if (error) reject(error);
+              else resolve(result);
+            }
+          )
+          .end(buffer);
+      });
 
-      // Obtém a extensão do arquivo e utiliza o id do usuário para nomeá-lo
-      const extension = path.extname(file.name);
-      const fileName = `${usuario.id}${extension}`;
-      const filePath = path.join(uploadsDir, fileName);
-      await fs.writeFile(filePath, buffer);
-
-      // Define o caminho relativo da imagem para acesso público
-      const relativeFilePath = `/uploads/${fileName}`;
-
-      // Atualiza o registro do usuário com o caminho da imagem
+      // Atualiza com a URL da imagem do Cloudinary
       usuario = await prisma.usuario.update({
         where: { id: usuario.id },
-        data: { foto: relativeFilePath }
+        data: { foto: uploadResult.secure_url }
       });
     }
 

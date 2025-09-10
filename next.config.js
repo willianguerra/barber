@@ -31,6 +31,11 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'api.slingacademy.com',
         pathname: '/**'
+      },
+      {
+        protocol: 'https',
+        hostname: 'res.cloudinary.com',
+        pathname: '/**'
       }
     ]
   },
