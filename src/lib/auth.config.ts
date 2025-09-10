@@ -99,7 +99,7 @@ const authConfig = {
           formData.append('image', user.image ?? '');
 
           const response = await fetch(
-            'http://localhost:3000/api/auth/cadastro',
+            `${process.env.NEXTAUTH_URL}/api/auth/cadastro`,
             {
               method: 'POST',
               body: formData
