@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:dev.db"
+  provider = "postgresql"
+  url      = "postgresql://neondb_owner:npg_DfPK0gFU7Mim@ep-patient-tooth-acw1bti1-pooler.sa-east-1.aws.neon.tech/neondb?sslmode=require"
 }
 
 model Usuario {
@@ -39,7 +39,7 @@ model Servico {
   id           String        @id @default(uuid())
   nome         String
   duracao      Int
-  preco        Decimal
+  preco        Decimal       @db.Decimal(10, 2)
   foto         String?
   color        String
   criadoEm     DateTime      @default(now())
@@ -75,12 +75,17 @@ model Agendamento {
   funcionario       Funcionario @relation(fields: [funcionarioId], references: [id])
   usuario           Usuario     @relation(fields: [usuarioId], references: [id])
   pagamento         Pagamento?
+
+  @@index([usuarioId])
+  @@index([funcionarioId])
+  @@index([servicoId])
+  @@index([data])
 }
 
 model Pagamento {
   id            String      @id @default(uuid())
   agendamentoId String      @unique
-  valor         Decimal
+  valor         Decimal     @db.Decimal(10, 2)
   status        String      @default("PENDENTE")
   criadoEm      DateTime    @default(now())
   atualizadoEm  DateTime    @updatedAt

@@ -8,12 +8,16 @@ const eventBulletVariants = cva('size-2 rounded-full', {
   variants: {
     color: {
       blue: 'bg-blue-600 dark:bg-blue-500',
-      green: 'bg-green-600 dark:bg-green-500',
-      red: 'bg-red-600 dark:bg-red-500',
       yellow: 'bg-yellow-600 dark:bg-yellow-500',
+      red: 'bg-red-600 dark:bg-red-500',
+      green: 'bg-green-600 dark:bg-green-500',
       purple: 'bg-purple-600 dark:bg-purple-500',
+      pink: 'bg-pink-600 dark:bg-pink-500',
       gray: 'bg-neutral-600 dark:bg-neutral-500',
-      orange: 'bg-orange-600 dark:bg-orange-500'
+      orange: 'bg-orange-600 dark:bg-orange-500',
+      teal: 'bg-teal-600 dark:bg-teal-500',
+      indigo: 'bg-indigo-600 dark:bg-indigo-500',
+      rose: 'bg-rose-600 dark:bg-rose-500'
     }
   },
   defaultVariants: {

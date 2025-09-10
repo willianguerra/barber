@@ -4,15 +4,9 @@ import OverViewPage from '@/features/overview/components/overview';
 import React from 'react';
 
 export default function OverViewLayout({
-  sales,
-  pie_stats,
-  bar_stats,
-  area_stats
+  children
 }: {
-  sales: React.ReactNode;
-  pie_stats: React.ReactNode;
-  bar_stats: React.ReactNode;
-  area_stats: React.ReactNode;
+  children: React.ReactNode;
 }) {
-  return <OverViewPage />;
+  return <div>{children}</div>;
 }
