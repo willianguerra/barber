@@ -11,7 +11,7 @@
 <span>
 </div>
 
-## Overview
+## Overview 
 
 This is a starter template using the following stack:
 
@@ -106,4 +106,3 @@ You should now be able to access the application at http://localhost:3000.
 > [!WARNING]
 > After cloning or forking the repository, be cautious when pulling or syncing with the latest changes, as this may result in breaking conflicts.
 
-Cheers! 🥂
