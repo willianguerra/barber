@@ -38,6 +38,7 @@ async function FuncionarioDetails({ params }: FuncionarioPageProps) {
     return redirect('/');
   }
 
+  console.log(funcionario);
   return (
     <div className='2lg:flex-row mb-20 flex flex-col gap-2 lg:px-32 lg:pt-10'>
       <div className='2lg:flex-[5] xl:flex-7'>
