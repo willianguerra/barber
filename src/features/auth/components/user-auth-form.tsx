@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { signIn, useSession } from 'next-auth/react';
+import { getSession, signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
@@ -25,9 +25,8 @@ const formSchema = z.object({
 type UserFormValue = z.infer<typeof formSchema>;
 
 export default function UserAuthForm() {
-  const { data: session, status, update } = useSession();
   const [loading, startTransition] = useTransition();
-  const router = useRouter(); // Para navegação segura
+  const router = useRouter();
 
   const form = useForm<UserFormValue>({
     resolver: zodResolver(formSchema),
@@ -42,22 +41,20 @@ export default function UserAuthForm() {
         password: data.password
       }).then((result) => {
         if (result?.error) {
-          toast('Credenciais inválidas');
+          toast('Credenciais invalidas');
           return;
         }
-        const userRole = session?.user?.role;
 
-        if (userRole === 'admin') {
-          toast('Usuário logado com sucesso!');
-          setTimeout(() => {
+        getSession().then((session) => {
+          if (session?.user?.role === 'admin') {
+            toast('Usuario logado com sucesso!');
             router.push('/admin/dashboard/overview');
-          }, 500);
-        } else {
-          toast('Usuário não tem permissão para acessar esse painel!');
-          setTimeout(() => {
-            router.push('/');
-          }, 500);
-        }
+            return;
+          }
+
+          toast('Usuario nao tem permissao para acessar esse painel!');
+          router.push('/');
+        });
       });
     });
   };

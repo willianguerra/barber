@@ -11,16 +11,24 @@ import { ScrollArrowToRight } from '@/components/scroll-animate-arrow';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { AgendamentoItem } from '@/components/agendamento-item';
+import { ACTIVE_AGENDAMENTO_STATUSES } from '@/lib/agendamentos';
 
 export default async function Home() {
   const session = await auth();
 
   const [funcionarios, confirmedAgendamentos] = await Promise.all([
-    prisma.funcionario.findMany(),
+    prisma.funcionario.findMany({
+      where: {
+        ativo: true
+      }
+    }),
     session
       ? await prisma.agendamento.findMany({
           where: {
             usuarioId: (session?.user as any).id,
+            status: {
+              in: [...ACTIVE_AGENDAMENTO_STATUSES]
+            },
             data: {
               gte: new Date()
             }

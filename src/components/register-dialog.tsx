@@ -18,22 +18,23 @@ const ACCEPTED_IMAGE_TYPES = [
 interface RegisterDialogProps {
   setOpenRegisterDialog: (isOpen: boolean) => void;
 }
+
 export function RegisterDialog({ setOpenRegisterDialog }: RegisterDialogProps) {
   const cadastroSchema = z.object({
-    email: z.string().email('Email inválido').min(1, 'Email obrigatório'),
-    senha: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres'),
-    nome: z.string().min(1, 'Nome obrigatório'),
-    telefone: z.string().min(15, 'Telefone inválido'),
+    email: z.string().email('Email invalido').min(1, 'Email obrigatorio'),
+    senha: z.string().min(8, 'A senha deve ter no minimo 8 caracteres'),
+    nome: z.string().min(1, 'Nome obrigatorio'),
+    telefone: z.string().min(15, 'Telefone invalido'),
     foto: z
       .any()
       .refine((files) => files?.length > 0, {
-        message: 'A imagem é obrigatória'
+        message: 'A imagem e obrigatoria'
       })
       .refine((files) => files[0]?.size <= 700000, {
-        message: 'Tamanho máximo: 70KB'
+        message: 'Tamanho maximo: 700KB'
       })
       .refine((files) => ACCEPTED_IMAGE_TYPES.includes(files[0]?.type), {
-        message: 'Apenas .jpg, .jpeg, .png e .webp são aceitos'
+        message: 'Apenas .jpg, .jpeg, .png e .webp sao aceitos'
       })
   });
 
@@ -54,16 +55,14 @@ export function RegisterDialog({ setOpenRegisterDialog }: RegisterDialogProps) {
       formData.append('nome', data.nome);
       formData.append('email', data.email);
       formData.append('senha', data.senha);
-      formData.append('telefone', data.telefone || ''); // Caso o telefone seja opcional
+      formData.append('telefone', data.telefone || '');
 
-      // Verificar se a foto está presente
       if (data.foto && data.foto[0]) {
-        formData.append('foto', data.foto[0]); // Envia o primeiro arquivo se for um array
+        formData.append('foto', data.foto[0]);
       } else if (data.foto) {
-        formData.append('foto', data.foto); // Envia o arquivo se for um único arquivo
+        formData.append('foto', data.foto);
       }
 
-      // Envia os dados de cadastro para a API
       const response = await fetch('/api/auth/cadastro', {
         method: 'POST',
         body: formData
@@ -72,14 +71,13 @@ export function RegisterDialog({ setOpenRegisterDialog }: RegisterDialogProps) {
       const result = await response.json();
 
       if (response.ok) {
-        toast('Usuário cadastrado com sucesso!');
+        toast('Usuario cadastrado com sucesso!');
         reset();
         setOpenRegisterDialog(false);
-        // Você pode redirecionar para a página de login ou para onde for necessário
       } else {
-        toast(result.erro || 'Erro ao cadastrar usuário');
+        toast(result.error || 'Erro ao cadastrar usuario');
       }
-    } catch (error) {
+    } catch {
       toast('Erro ao realizar cadastro');
     }
   };
@@ -97,12 +95,12 @@ export function RegisterDialog({ setOpenRegisterDialog }: RegisterDialogProps) {
           <form onSubmit={handleSubmit(onSubmit)} className='space-y-1'>
             <div className='grid grid-cols-2 gap-2'>
               <div>
-                <Label htmlFor='email'>Nome</Label>
+                <Label htmlFor='nome'>Nome</Label>
                 <Input
                   id='nome'
                   type='text'
                   {...register('nome')}
-                  className={`w-full ${errors.email ? 'border-red-500' : ''}`}
+                  className={`w-full ${errors.nome ? 'border-red-500' : ''}`}
                 />
                 {errors.nome && (
                   <p className='text-sm text-red-500'>{errors.nome.message}</p>

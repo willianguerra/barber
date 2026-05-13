@@ -4,7 +4,42 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = "postgresql://neondb_owner:npg_DfPK0gFU7Mim@ep-patient-tooth-acw1bti1-pooler.sa-east-1.aws.neon.tech/neondb?sslmode=require"
+  url      = env("DATABASE_URL")
+}
+
+enum UsuarioRole {
+  admin
+  cliente
+}
+
+enum AgendamentoStatus {
+  PENDENTE
+  CONFIRMADO
+  CONCLUIDO
+  CANCELADO
+  NAO_COMPARECEU
+}
+
+enum AgendamentoOrigem {
+  CLIENTE
+  ADMIN
+}
+
+enum PagamentoStatus {
+  PENDENTE
+  PAGO
+  CANCELADO
+  ESTORNADO
+  FALHOU
+}
+
+enum PagamentoMetodo {
+  DINHEIRO
+  PIX
+  CARTAO_CREDITO
+  CARTAO_DEBITO
+  ONLINE
+  OUTRO
 }
 
 model Usuario {
@@ -14,11 +49,12 @@ model Usuario {
   senha        String
   foto         String
   telefone     String?
-  role         String        @default("cliente")
+  role         UsuarioRole   @default(cliente)
+  ativo        Boolean       @default(true)
   criadoEm     DateTime      @default(now())
   atualizadoEm DateTime      @updatedAt
   agendamentos Agendamento[]
-  Avaliacao    Avaliacao[]
+  avaliacoes   Avaliacao[]
 }
 
 model Funcionario {
@@ -27,10 +63,12 @@ model Funcionario {
   email            String            @unique
   foto             String
   telefone         String?
+  ativo            Boolean           @default(true)
   criadoEm         DateTime          @default(now())
   atualizadoEm     DateTime          @updatedAt
   agendamentos     Agendamento[]
-  Avaliacao        Avaliacao[]
+  avaliacoes       Avaliacao[]
+  bloqueios        BloqueioAgenda[]
   disponibilidades Disponibilidade[]
   servicos         Servico[]         @relation("FuncionarioToServico")
 }
@@ -42,6 +80,7 @@ model Servico {
   preco        Decimal       @db.Decimal(10, 2)
   foto         String?
   color        String
+  ativo        Boolean       @default(true)
   criadoEm     DateTime      @default(now())
   atualizadoEm DateTime      @updatedAt
   agendamentos Agendamento[]
@@ -57,48 +96,88 @@ model Disponibilidade {
   criadoEm      DateTime    @default(now())
   atualizadoEm  DateTime    @updatedAt
   funcionario   Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+
+  @@unique([funcionarioId, diaSemana, inicio, fim])
+  @@index([funcionarioId, diaSemana])
+}
+
+model BloqueioAgenda {
+  id            String      @id @default(uuid())
+  funcionarioId String
+  inicio        DateTime
+  fim           DateTime
+  motivo        String?
+  criadoEm      DateTime    @default(now())
+  atualizadoEm  DateTime    @updatedAt
+  funcionario   Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+
+  @@index([funcionarioId, inicio, fim])
 }
 
 model Agendamento {
-  id                String      @id @default(uuid())
-  usuarioId         String
-  funcionarioId     String
-  servicoId         String
-  data              DateTime
-  status            String      @default("PENDENTE")
-  canceladoEm       DateTime?
-  reagendadoEm      DateTime?
-  prazoCancelamento DateTime?
-  criadoEm          DateTime    @default(now())
-  atualizadoEm      DateTime    @updatedAt
-  servico           Servico     @relation(fields: [servicoId], references: [id])
-  funcionario       Funcionario @relation(fields: [funcionarioId], references: [id])
-  usuario           Usuario     @relation(fields: [usuarioId], references: [id])
-  pagamento         Pagamento?
+  id                 String            @id @default(uuid())
+  usuarioId          String
+  funcionarioId      String
+  servicoId          String
+  data               DateTime
+  fim                DateTime
+  duracaoMinutos     Int
+  valor              Decimal           @db.Decimal(10, 2)
+  status             AgendamentoStatus @default(PENDENTE)
+  origem             AgendamentoOrigem @default(CLIENTE)
+  observacao         String?
+  canceladoEm        DateTime?
+  canceladoPorId     String?
+  motivoCancelamento String?
+  reagendadoEm       DateTime?
+  confirmadoEm       DateTime?
+  concluidoEm        DateTime?
+  prazoCancelamento  DateTime?
+  criadoEm           DateTime          @default(now())
+  atualizadoEm       DateTime          @updatedAt
+  servico            Servico           @relation(fields: [servicoId], references: [id])
+  funcionario        Funcionario       @relation(fields: [funcionarioId], references: [id])
+  usuario            Usuario           @relation(fields: [usuarioId], references: [id])
+  pagamento          Pagamento?
+  avaliacao          Avaliacao?
 
   @@index([usuarioId])
   @@index([funcionarioId])
   @@index([servicoId])
   @@index([data])
+  @@index([funcionarioId, data, fim])
+  @@index([usuarioId, data, fim])
+  @@index([status, data])
 }
 
 model Pagamento {
-  id            String      @id @default(uuid())
-  agendamentoId String      @unique
-  valor         Decimal     @db.Decimal(10, 2)
-  status        String      @default("PENDENTE")
-  criadoEm      DateTime    @default(now())
-  atualizadoEm  DateTime    @updatedAt
-  agendamento   Agendamento @relation(fields: [agendamentoId], references: [id])
+  id            String           @id @default(uuid())
+  agendamentoId String           @unique
+  valor         Decimal          @db.Decimal(10, 2)
+  status        PagamentoStatus  @default(PENDENTE)
+  metodo        PagamentoMetodo?
+  pagoEm        DateTime?
+  externalId    String?
+  criadoEm      DateTime         @default(now())
+  atualizadoEm  DateTime         @updatedAt
+  agendamento   Agendamento      @relation(fields: [agendamentoId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([externalId])
 }
 
 model Avaliacao {
-  id            String      @id @default(uuid())
+  id            String       @id @default(uuid())
   usuarioId     String
   funcionarioId String
+  agendamentoId String?      @unique
   nota          Int
   comentario    String?
-  criadoEm      DateTime    @default(now())
-  funcionario   Funcionario @relation(fields: [funcionarioId], references: [id])
-  usuario       Usuario     @relation(fields: [usuarioId], references: [id])
+  criadoEm      DateTime     @default(now())
+  funcionario   Funcionario  @relation(fields: [funcionarioId], references: [id])
+  usuario       Usuario      @relation(fields: [usuarioId], references: [id])
+  agendamento   Agendamento? @relation(fields: [agendamentoId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([funcionarioId])
 }

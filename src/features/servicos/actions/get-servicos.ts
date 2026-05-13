@@ -3,7 +3,11 @@
 import prisma from '@/lib/prisma';
 
 export const BuscarServicos = async () => {
-  const servicos = await prisma.servico.findMany();
+  const servicos = await prisma.servico.findMany({
+    where: {
+      ativo: true
+    }
+  });
   return servicos.map((servico) => {
     return {
       ...servico,
@@ -13,9 +17,10 @@ export const BuscarServicos = async () => {
 };
 
 export const BuscarServico = async (servicoId: string) => {
-  return await prisma.servico.findUnique({
+  return await prisma.servico.findFirst({
     where: {
-      id: servicoId
+      id: servicoId,
+      ativo: true
     }
   });
 };

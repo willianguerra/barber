@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { v2 as cloudinary } from 'cloudinary';
+import { forbiddenResponse, requireAdminSession } from '@/lib/auth-guards';
 
 export const runtime = 'nodejs'; // garante suporte ao File e Buffer
 
@@ -14,6 +15,12 @@ cloudinary.config({
 
 export async function POST(req: Request) {
   try {
+    const session = await requireAdminSession();
+
+    if (!session) {
+      return forbiddenResponse();
+    }
+
     const formData = await req.formData();
 
     const nome = formData.get('nome') as string;
@@ -29,6 +36,9 @@ export async function POST(req: Request) {
     }
 
     const servicos = await prisma.servico.findMany({
+      where: {
+        ativo: true
+      },
       select: { id: true }
     });
 
@@ -87,6 +97,9 @@ export async function POST(req: Request) {
 
 export async function GET() {
   const funcionarios = await prisma.funcionario.findMany({
+    where: {
+      ativo: true
+    },
     orderBy: { nome: 'asc' }
   });
   return NextResponse.json(funcionarios);

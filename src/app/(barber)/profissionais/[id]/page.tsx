@@ -25,12 +25,17 @@ async function FuncionarioDetails({ params }: FuncionarioPageProps) {
 
   const session = await auth();
 
-  const funcionario = await prisma.funcionario.findUnique({
+  const funcionario = await prisma.funcionario.findFirst({
     where: {
-      id: id
+      id: id,
+      ativo: true
     },
     include: {
-      servicos: true
+      servicos: {
+        where: {
+          ativo: true
+        }
+      }
     }
   });
 
@@ -38,7 +43,6 @@ async function FuncionarioDetails({ params }: FuncionarioPageProps) {
     return redirect('/');
   }
 
-  console.log(funcionario);
   return (
     <div className='2lg:flex-row mb-20 flex flex-col gap-2 lg:px-32 lg:pt-10'>
       <div className='2lg:flex-[5] xl:flex-7'>
@@ -50,7 +54,8 @@ async function FuncionarioDetails({ params }: FuncionarioPageProps) {
             nome: funcionario.nome,
             email: funcionario.email,
             foto: funcionario.foto,
-            telefone: funcionario.telefone
+            telefone: funcionario.telefone,
+            ativo: funcionario.ativo
           }}
         />
 

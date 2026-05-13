@@ -1,8 +1,18 @@
+import { forbiddenResponse, requireAdminSession } from '@/lib/auth-guards';
 import prisma from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 
 export async function GET() {
+  const session = await requireAdminSession();
+
+  if (!session) {
+    return forbiddenResponse();
+  }
+
   const usuarios = await prisma.usuario.findMany({
+    where: {
+      ativo: true
+    },
     select: {
       id: true,
       nome: true,
@@ -22,8 +32,8 @@ export async function GET() {
       name: user.nome,
       email: user.email,
       telefone: user.telefone,
-      picturePath: user.foto || null, // Se não houver foto, retorna null
-      role: user.role || 'user' // Define um valor padrão para role se não existir
+      picturePath: user.foto || null,
+      role: user.role || 'cliente'
     };
   });
 

@@ -1,20 +1,42 @@
+import {
+  forbiddenResponse,
+  isAdminSession,
+  requireSession,
+  unauthorizedResponse
+} from '@/lib/auth-guards';
+import { ACTIVE_AGENDAMENTO_STATUSES } from '@/lib/agendamentos';
 import prisma from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 
-export async function GET(request: Request, { params }: { params: any }) {
-  const { slug } = params;
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ slug: string }> }
+) {
+  const session = await requireSession();
+  const { slug } = await params;
+
+  if (!session) {
+    return unauthorizedResponse();
+  }
 
   if (!slug) {
     return NextResponse.json(
-      { error: 'ID de usuário é obrigatório' },
+      { error: 'ID de usuario e obrigatorio' },
       { status: 400 }
     );
+  }
+
+  if (!isAdminSession(session) && session.user.id !== slug) {
+    return forbiddenResponse();
   }
 
   const [confirmedAgendamentos, finishedAgendamentos] = await Promise.all([
     prisma.agendamento.findMany({
       where: {
         usuarioId: slug,
+        status: {
+          in: [...ACTIVE_AGENDAMENTO_STATUSES]
+        },
         data: {
           gte: new Date()
         }
@@ -28,6 +50,9 @@ export async function GET(request: Request, { params }: { params: any }) {
     prisma.agendamento.findMany({
       where: {
         usuarioId: slug,
+        status: {
+          not: 'CANCELADO'
+        },
         data: {
           lt: new Date()
         }

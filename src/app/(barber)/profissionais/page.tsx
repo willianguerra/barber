@@ -22,6 +22,7 @@ const FuncionariosPage = async () => {
 
   const funcionarios = await prisma.funcionario.findMany({
     where: {
+      ativo: true
       // nome: {
       // 	contains: searchParams.search,
       // }

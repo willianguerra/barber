@@ -1,19 +1,36 @@
-import { NextAuthConfig, type Session } from 'next-auth';
+import { randomBytes } from 'crypto';
+import { NextAuthConfig, type Session, type User } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
-import { PrismaClient, Usuario } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { JWT } from 'next-auth/jwt';
 import { z } from 'zod';
 
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
+import { isUserRole, USER_ROLES } from '@/lib/roles';
 
 const CredentialsSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres')
+  email: z.string().trim().email('Email invalido').toLowerCase(),
+  password: z.string().min(1, 'A senha e obrigatoria')
 });
 
+const DUMMY_PASSWORD_HASH =
+  '$2b$10$C6UzMDM.H6dfI/f/IKcEeO6qoJQ7F9FbZuM6nG7K5Vtya0JdQ0p1C';
+
+function mapRole(role: unknown) {
+  return isUserRole(role) ? role : USER_ROLES.CLIENTE;
+}
+
+function fallbackName(email: string) {
+  return email.split('@')[0] || 'Cliente';
+}
+
 const authConfig = {
+  session: {
+    strategy: 'jwt',
+    maxAge: 7 * 24 * 60 * 60,
+    updateAge: 24 * 60 * 60
+  },
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID ?? '',
@@ -31,33 +48,37 @@ const authConfig = {
       async authorize(
         credentials: Partial<Record<'email' | 'password', unknown>>,
         request: Request
-      ): Promise<Usuario | null> {
+      ): Promise<User | null> {
         try {
-          CredentialsSchema.parse(credentials);
+          const { email, password } = CredentialsSchema.parse(credentials);
 
-          const email = credentials?.email as string;
-          const password = credentials?.password as string;
-
-          const user = await prisma.usuario.findUnique({
-            where: { email }
+          const user = await prisma.usuario.findFirst({
+            where: {
+              email: {
+                equals: email,
+                mode: 'insensitive'
+              }
+            }
           });
 
-          if (!user) {
-            throw new Error('Usuário não encontrado');
+          const passwordHash = user?.senha ?? DUMMY_PASSWORD_HASH;
+          const validPassword = await bcrypt.compare(password, passwordHash);
+
+          if (!user || !validPassword) {
+            return null;
           }
 
-          if (!password) {
-            throw new Error('Credenciais inválidas');
-          }
-
-          const validPassword = await bcrypt.compare(password, user.senha);
-          if (!validPassword) {
-            throw new Error('Credenciais inválidas');
-          }
-
-          return user;
-        } catch (error: any) {
-          throw new Error('Credenciais inválidas');
+          return {
+            id: user.id,
+            name: user.nome,
+            email: user.email,
+            image: user.foto,
+            nome: user.nome,
+            foto: user.foto,
+            role: mapRole(user.role)
+          };
+        } catch {
+          return null;
         }
       }
     })
@@ -73,52 +94,51 @@ const authConfig = {
         token.email = user.email as string;
         token.foto = (user.foto || user.image) as string;
         token.name = (user.nome || user.name) as string;
-        token.role = user.role as string;
+        token.role = mapRole(user.role);
       }
       return token;
     },
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (account?.provider === 'google') {
-        const email = user.email ?? '';
-        const name = user.name ?? '';
+        const email = user.email?.trim().toLowerCase() ?? '';
+        const name = user.name?.trim() || fallbackName(email);
+        const image = user.image ?? '';
+        const googleProfile = profile as { email_verified?: boolean } | null;
 
         if (!email) {
-          throw new Error('Email inválido no login social');
+          return false;
         }
 
-        let existingUser = await prisma.usuario.findUnique({
-          where: { email }
+        if (googleProfile?.email_verified === false) {
+          return false;
+        }
+
+        const existingUser = await prisma.usuario.findFirst({
+          where: {
+            email: {
+              equals: email,
+              mode: 'insensitive'
+            }
+          }
         });
 
-        if (!existingUser) {
-          const formData = new FormData();
-          formData.append('nome', name);
-          formData.append('email', email);
-          formData.append('senha', '123456');
-          formData.append('google', 'true');
-          formData.append('image', user.image ?? '');
-
-          const response = await fetch(
-            `${process.env.NEXTAUTH_URL}/api/auth/cadastro`,
-            {
-              method: 'POST',
-              body: formData
+        const dbUser =
+          existingUser ??
+          (await prisma.usuario.create({
+            data: {
+              nome: name,
+              email,
+              senha: await bcrypt.hash(randomBytes(32).toString('hex'), 12),
+              foto: image,
+              role: USER_ROLES.CLIENTE
             }
-          );
+          }));
 
-          if (!response.ok) {
-            throw new Error('Erro ao cadastrar usuário');
-          }
-
-          existingUser = await prisma.usuario.findUnique({ where: { email } });
-        }
-        if (existingUser) {
-          user.id = existingUser.id;
-          user.role = existingUser.role;
-          user.name = existingUser.nome;
-          user.image = existingUser.foto;
-          user.email = existingUser.email;
-        }
+        user.id = dbUser.id;
+        user.role = mapRole(dbUser.role);
+        user.name = dbUser.nome;
+        user.image = dbUser.foto;
+        user.email = dbUser.email;
       }
       return true;
     },
@@ -128,7 +148,7 @@ const authConfig = {
         session.user.email = token.email as string;
         session.user.image = token.foto as string;
         session.user.name = token.name as string;
-        session.user.role = token.role as string;
+        session.user.role = mapRole(token.role);
       }
       return session;
     }

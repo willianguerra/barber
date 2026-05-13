@@ -1,10 +1,18 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { forbiddenResponse, requireAdminSession } from '@/lib/auth-guards';
+import { ACTIVE_AGENDAMENTO_STATUSES } from '@/lib/agendamentos';
 import { startOfDay, endOfDay, subMonths, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { tailwindColors } from '@/calendar/types';
 
 export async function GET() {
+  const session = await requireAdminSession();
+
+  if (!session) {
+    return forbiddenResponse();
+  }
+
   const [
     totalRevenue,
     subscriptions,
@@ -18,18 +26,26 @@ export async function GET() {
         valor: true
       },
       where: {
-        status: 'PENDENTE'
+        status: 'PAGO'
       }
     }),
-    prisma.usuario.count(),
-    prisma.agendamento.count({
+    prisma.usuario.count({
       where: {
-        status: 'PENDENTE'
+        ativo: true
       }
     }),
     prisma.agendamento.count({
       where: {
-        status: 'PENDENTE',
+        status: {
+          in: [...ACTIVE_AGENDAMENTO_STATUSES]
+        }
+      }
+    }),
+    prisma.agendamento.count({
+      where: {
+        status: {
+          in: [...ACTIVE_AGENDAMENTO_STATUSES]
+        },
         data: {
           gte: startOfDay(new Date()),
           lte: endOfDay(new Date())
@@ -40,15 +56,34 @@ export async function GET() {
       orderBy: {
         data: 'desc'
       },
+      where: {
+        status: {
+          not: 'CANCELADO'
+        }
+      },
       include: {
-        usuario: true,
+        usuario: {
+          select: {
+            id: true,
+            nome: true,
+            foto: true
+          }
+        },
         servico: true,
-        funcionario: true
+        funcionario: {
+          select: {
+            id: true,
+            nome: true
+          }
+        }
       },
       take: 5
     }),
     prisma.agendamento.findMany({
       where: {
+        status: {
+          not: 'CANCELADO'
+        },
         data: {
           gte: subMonths(new Date(), 6)
         }
@@ -59,19 +94,17 @@ export async function GET() {
     })
   ]);
 
-  // Contagem com chave 'yyyy-MM' para ordenar
   const countPorMes = new Map<string, { monthLabel: string; total: number }>();
 
   agendamentos.forEach(({ data }) => {
     const mesChave = format(data, 'yyyy-MM');
-    const mesLabel = format(data, 'MMMM', { locale: ptBR }); // mês em pt-br, ex: 'julho'
+    const mesLabel = format(data, 'MMMM', { locale: ptBR });
     if (!countPorMes.has(mesChave)) {
       countPorMes.set(mesChave, { monthLabel: mesLabel, total: 0 });
     }
     countPorMes.get(mesChave)!.total += 1;
   });
 
-  // Ordena pelas chaves (anos-meses) para manter ordem cronológica
   const areaGraphData = Array.from(countPorMes.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([, { monthLabel, total }]) => ({
@@ -82,6 +115,9 @@ export async function GET() {
   const servicosCount = await prisma.agendamento.groupBy({
     by: ['servicoId'],
     where: {
+      status: {
+        not: 'CANCELADO'
+      },
       data: {
         gte: subMonths(new Date(), 6)
       }
@@ -91,7 +127,6 @@ export async function GET() {
     }
   });
 
-  // Buscar os nomes dos serviços
   const servicosIds = servicosCount.map((s) => s.servicoId);
   const servicos = await prisma.servico.findMany({
     where: {
@@ -108,13 +143,16 @@ export async function GET() {
     return {
       servico: servico?.nome ?? 'Desconhecido',
       total: sc._count.servicoId,
-      fill: tailwindColors[colorKey] ?? '#6B7280' // fallback: gray-500
+      fill: tailwindColors[colorKey] ?? '#6B7280'
     };
   });
 
   const agendamentosPorFuncionario = await prisma.agendamento.groupBy({
     by: ['funcionarioId'],
     where: {
+      status: {
+        not: 'CANCELADO'
+      },
       data: {
         gte: subMonths(new Date(), 6)
       }

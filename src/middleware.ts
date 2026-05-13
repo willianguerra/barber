@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from './lib/auth';
+import { getToken } from 'next-auth/jwt';
+import { USER_ROLES } from './lib/roles';
 
 export async function middleware(req: NextRequest) {
-  const session = await auth();
-  console.log('middleware', session);
+  const token = await getToken({
+    req,
+    secret: process.env.NEXTAUTH_SECRET
+  });
 
-  if (!session?.user || session.user.role !== 'admin') {
+  if (token?.role !== USER_ROLES.ADMIN) {
     return NextResponse.redirect(new URL('/', req.url));
   }
 

@@ -1,14 +1,13 @@
 import { auth } from '@/lib/auth';
+import { USER_ROLES } from '@/lib/roles';
 import { redirect } from 'next/navigation';
 
 export default async function Dashboard() {
   const session = await auth();
 
-  console.log('Dashboard', session);
-
-  if (!session?.user) {
+  if (!session?.user || session.user.role !== USER_ROLES.ADMIN) {
     return redirect('/');
-  } else {
-    redirect('/admin/dashboard/overview');
   }
+
+  redirect('/admin/dashboard/overview');
 }

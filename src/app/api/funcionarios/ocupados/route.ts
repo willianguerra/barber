@@ -1,6 +1,7 @@
 // pages/api/agendamentos/ocupados.ts
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { ACTIVE_AGENDAMENTO_STATUSES } from '@/lib/agendamentos';
 import { parseISO, startOfDay, endOfDay } from 'date-fns';
 
 export async function GET(req: NextRequest) {
@@ -20,6 +21,9 @@ export async function GET(req: NextRequest) {
   const agendamentos = await prisma.agendamento.findMany({
     where: {
       funcionarioId,
+      status: {
+        in: [...ACTIVE_AGENDAMENTO_STATUSES]
+      },
       data: {
         gte: inicioDoDia,
         lte: fimDoDia
