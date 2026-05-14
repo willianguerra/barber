@@ -17,7 +17,10 @@ import type {
   TVisibleHours,
   TWorkingHours
 } from '@/calendar/types';
-import type { Funcionario, Servico } from '@prisma/client';
+import type {
+  FuncionarioClientData,
+  ServicoClientData
+} from '@/types/client-models';
 
 interface ICalendarContext {
   selectedDate: Date;
@@ -28,9 +31,9 @@ interface ICalendarContext {
   setBadgeVariant: (variant: TBadgeVariant) => void;
   users: IUser[];
   isLoadingUsers: boolean;
-  funcionarios: Funcionario[];
+  funcionarios: FuncionarioClientData[];
   isLoadingFuncionarios: boolean;
-  servicos: Servico[];
+  servicos: ServicoClientData[];
   isLoadingServicos: boolean;
   workingHours: TWorkingHours;
   setWorkingHours: Dispatch<SetStateAction<TWorkingHours>>;
@@ -78,11 +81,11 @@ export function CalendarProvider({ children }: { children: React.ReactNode }) {
   );
 
   const { data: funcionarios = [], isLoading: isLoadingFuncionarios } = useSWR<
-    Funcionario[]
+    FuncionarioClientData[]
   >('/api/funcionarios', fetcher);
 
   const { data: servicos = [], isLoading: isLoadingServicos } = useSWR<
-    Servico[]
+    ServicoClientData[]
   >('/api/servicos', fetcher);
 
   const handleSelectDate = (date: Date | undefined) => {

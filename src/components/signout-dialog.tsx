@@ -1,5 +1,6 @@
 import { signOut } from 'next-auth/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { useRouter } from 'next/navigation';
 import {
   DialogContent,
   DialogDescription,
@@ -9,9 +10,20 @@ import {
 
 import { Button } from './ui/button';
 
-export const SignOutDialog = () => {
+interface SignOutDialogProps {
+  onSignedOut?: () => void;
+}
+
+export const SignOutDialog = ({ onSignedOut }: SignOutDialogProps) => {
+  const router = useRouter();
+
   const handleLogoutClick = async () => {
-    await signOut();
+    await signOut({
+      redirect: false
+    });
+
+    router.refresh();
+    onSignedOut?.();
   };
 
   return (

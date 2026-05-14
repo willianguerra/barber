@@ -15,13 +15,14 @@ import { redirect } from 'next/navigation';
 import { ServicoItem } from './_components/servico-item';
 import CopyButton from '@/components/copy-button';
 import { auth } from '@/lib/auth';
+import { serializeServico } from '@/lib/client-serializers';
 
 type FuncionarioPageProps = {
-  params: any;
+  params: Promise<{ id: string }>;
 };
 
 async function FuncionarioDetails({ params }: FuncionarioPageProps) {
-  const { id } = params;
+  const { id } = await params;
 
   const session = await auth();
 
@@ -43,21 +44,23 @@ async function FuncionarioDetails({ params }: FuncionarioPageProps) {
     return redirect('/');
   }
 
+  const funcionarioClient = {
+    id: funcionario.id,
+    nome: funcionario.nome,
+    email: funcionario.email,
+    foto: funcionario.foto,
+    telefone: funcionario.telefone,
+    ativo: funcionario.ativo
+  };
+
+  const servicos = funcionario.servicos.map((servico) =>
+    serializeServico(servico)
+  );
+
   return (
     <div className='2lg:flex-row mb-20 flex flex-col gap-2 lg:px-32 lg:pt-10'>
       <div className='2lg:flex-[5] xl:flex-7'>
-        <FuncionarioInfo
-          funcionario={{
-            id: funcionario.id,
-            criadoEm: funcionario.criadoEm,
-            atualizadoEm: funcionario.atualizadoEm,
-            nome: funcionario.nome,
-            email: funcionario.email,
-            foto: funcionario.foto,
-            telefone: funcionario.telefone,
-            ativo: funcionario.ativo
-          }}
-        />
+        <FuncionarioInfo funcionario={funcionarioClient} />
 
         <div className='flex flex-col gap-6'>
           <div className='2lg:hidden flex gap-3 px-5'>
@@ -67,10 +70,10 @@ async function FuncionarioDetails({ params }: FuncionarioPageProps) {
           </div>
 
           <div className='flex flex-col gap-4 px-5 lg:grid lg:grid-cols-2 2xl:grid-cols-3'>
-            {funcionario.servicos.map((servico) => (
+            {servicos.map((servico) => (
               <ServicoItem
                 key={servico.id}
-                funcionario={funcionario}
+                funcionario={funcionarioClient}
                 servico={servico}
                 isAuth={!!session?.user}
               />

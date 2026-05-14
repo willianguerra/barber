@@ -7,8 +7,6 @@ import Image from 'next/image';
 import { ptBR } from 'date-fns/locale';
 import { format, setHours, setMinutes } from 'date-fns';
 
-import { Servico, Funcionario, Agendamento } from '@prisma/client';
-
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -21,15 +19,22 @@ import {
 
 import { Loader2 } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
-import { getDayAgendamentos } from '@/app/(barber)/profissionais/[id]/_components/actions/get-day-agendamentos';
+import {
+  getDayAgendamentos,
+  type DayAgendamento
+} from '@/app/(barber)/profissionais/[id]/_components/actions/get-day-agendamentos';
 import { saveAgendamento } from '@/app/(barber)/profissionais/[id]/_components/actions/save-agendamento';
 import { generateDayTimeList } from '@/app/(barber)/profissionais/[id]/_components/helpers/hours';
 import { updateAgendamento } from '@/app/(barber)/profissionais/[id]/_components/actions/update-agendamento';
 import { toast } from 'sonner';
+import type {
+  FuncionarioClientData,
+  ServicoClientData
+} from '@/types/client-models';
 
 interface AgendamentoAdminItemProps {
-  funcionario: Funcionario;
-  servico: Servico;
+  funcionario: FuncionarioClientData;
+  servico: ServicoClientData;
   clienteId: string;
   agendamentoId: string;
 }
@@ -46,7 +51,7 @@ export const AgendamentoAdminItem = ({
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [submitIsLoading, setSubmitIsLoading] = React.useState(false);
   const [haveDayAgendamentos, setHaveDayAgendamentos] = React.useState<
-    Agendamento[]
+    DayAgendamento[]
   >([]);
 
   const handleReserveServico = () => {
@@ -79,8 +84,9 @@ export const AgendamentoAdminItem = ({
       }
 
       const agendamento = haveDayAgendamentos.find((agendamento) => {
-        const agendamentoHour = agendamento.data.getHours();
-        const agendamentoMinute = agendamento.data.getMinutes();
+        const agendamentoDate = new Date(agendamento.data);
+        const agendamentoHour = agendamentoDate.getHours();
+        const agendamentoMinute = agendamentoDate.getMinutes();
 
         return agendamentoHour === timeHour && agendamentoMinute === timeMinute;
       });

@@ -16,8 +16,6 @@ import {
   SheetTrigger
 } from './ui/sheet';
 
-import { Prisma } from '@prisma/client';
-
 import { CancelarAgendamento } from './actions/cancelar-agendamento';
 
 import { format, isPast } from 'date-fns';
@@ -33,18 +31,15 @@ import {
   DialogTitle
 } from './ui/dialog';
 import { toast } from 'sonner';
+import type { AgendamentoItemData } from '@/types/client-models';
 
 interface AgendamentoItemProps {
-  agendamento: Prisma.AgendamentoGetPayload<{
-    include: {
-      servico: true;
-      funcionario: true;
-    };
-  }>;
+  agendamento: AgendamentoItemData;
 }
 
 export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
-  const isAgendamentoPast = isPast(agendamento.data);
+  const agendamentoDate = new Date(agendamento.data);
+  const isAgendamentoPast = isPast(agendamentoDate);
 
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [isConfirming, setIsConfirming] = React.useState(false);
@@ -105,14 +100,14 @@ export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
 
                 <div className='border-secondary flex flex-1 flex-col items-center justify-center gap-1 border-l p-5'>
                   <p className='capitalize'>
-                    {format(agendamento.data, 'MMMM', {
+                    {format(agendamentoDate, 'MMMM', {
                       locale: ptBR
                     })}
                   </p>
 
-                  <p className='text-4xl'>{format(agendamento.data, 'dd')}</p>
+                  <p className='text-4xl'>{format(agendamentoDate, 'dd')}</p>
 
-                  <p>{format(agendamento.data, 'hh:mm')}</p>
+                  <p>{format(agendamentoDate, 'hh:mm')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -175,7 +170,7 @@ export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
                       {Intl.NumberFormat('pt-BR', {
                         style: 'currency',
                         currency: 'BRL'
-                      }).format(Number(agendamento.servico.preco))}
+                      }).format(agendamento.valor ?? agendamento.servico.preco)}
                     </h3>
                   </div>
 
@@ -183,13 +178,13 @@ export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
                     <h3 className='text-gray-400'>Data</h3>
 
                     <p className='flex gap-1 capitalize'>
-                      {format(agendamento.data, 'dd', {
+                      {format(agendamentoDate, 'dd', {
                         locale: ptBR
                       })}
 
                       <span className='normal-case'>de</span>
 
-                      {format(agendamento.data, 'MMMM', {
+                      {format(agendamentoDate, 'MMMM', {
                         locale: ptBR
                       })}
                     </p>
@@ -198,7 +193,7 @@ export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
                   <div className='flex items-center justify-between'>
                     <h3 className='text-gray-400'>Horário</h3>
 
-                    <p>{format(agendamento.data, 'hh:mm')}</p>
+                    <p>{format(agendamentoDate, 'hh:mm')}</p>
                   </div>
 
                   <div className='flex items-center justify-between'>

@@ -1,107 +1,179 @@
 'use client';
 
-import Link from 'next/link';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useSession } from 'next-auth/react';
 
 import { Button } from './ui/button';
-import { SignInDialog } from './signin-dialog';
-import { SignOutDialog } from './signout-dialog';
-
+import { Dialog } from './ui/dialog';
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetTrigger
 } from './ui/sheet';
-import { Dialog, DialogTrigger } from './ui/dialog';
+import { SignInDialog } from './signin-dialog';
+import { SignOutDialog } from './signout-dialog';
+import { USER_ROLES } from '@/lib/roles';
 
-import { CalendarDays, Home, LogIn, LogOut, MenuIcon } from 'lucide-react';
+import {
+  CalendarDays,
+  Home,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  MenuIcon
+} from 'lucide-react';
 
 export const HamburgerMenu = () => {
+  const [isSheetOpen, setSheetOpen] = useState(false);
+  const [isSignInOpen, setSignInOpen] = useState(false);
+  const [isSignOutOpen, setSignOutOpen] = useState(false);
+  const { data, status } = useSession();
+  const router = useRouter();
+
+  const user = data?.user;
+  const isAuthenticated = status === 'authenticated';
+  const isLoading = status === 'loading';
+  const isAdmin = user?.role === USER_ROLES.ADMIN;
+
+  const openSignIn = () => {
+    setSheetOpen(false);
+    setSignInOpen(true);
+  };
+
+  const openSignOut = () => {
+    setSheetOpen(false);
+    setSignOutOpen(true);
+  };
+
+  const goToBookings = () => {
+    setSheetOpen(false);
+
+    if (!isAuthenticated) {
+      setSignInOpen(true);
+      return;
+    }
+
+    router.push('/agendamentos');
+  };
+
   return (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button
-          variant={'secondary'}
-          size={'icon'}
-          className='hover:bg-primary size-8'
-        >
-          <MenuIcon size={16} />
-        </Button>
-      </SheetTrigger>
+    <>
+      <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
+        <SheetTrigger asChild>
+          <Button
+            variant='secondary'
+            size='icon'
+            aria-label='Abrir menu'
+            className='hover:bg-primary size-8'
+          >
+            <MenuIcon size={16} />
+          </Button>
+        </SheetTrigger>
 
-      <SheetContent className='p-0'>
-        <SheetHeader className='border-secondary border-b p-5 text-left'>
-          <SheetTitle>Menu</SheetTitle>
-        </SheetHeader>
+        <SheetContent className='flex flex-col p-0'>
+          <SheetHeader className='border-secondary border-b p-5 text-left'>
+            <SheetTitle>Menu</SheetTitle>
+          </SheetHeader>
 
-        <div className='flex justify-between px-5 py-6'>
-          <div className='flex items-center gap-2'>
-            {/* <Image
-							src={data?.user?.image ?? 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'} 
-							alt={data?.user?.name ?? 'Erro ao carregar imagem!'} 
-							width={40} 
-							height={40} 
-							className='rounded-full'
-						/>
-						<h2 className='text-base truncate'>
-							{data?.user ? data.user.name : 'Olá, faça seu login!'}
-						</h2> */}
+          <div className='border-secondary flex items-center gap-3 border-b px-5 py-6'>
+            <Image
+              src={
+                user?.image ??
+                'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'
+              }
+              alt={user?.name ?? 'Usuario'}
+              width={44}
+              height={44}
+              className='rounded-full'
+            />
+            <div className='min-w-0'>
+              <p className='truncate text-base font-bold'>
+                {user?.name ?? 'Ola, faca seu login'}
+              </p>
+              <p className='text-muted-foreground truncate text-sm'>
+                {user?.email ?? 'Acesse sua conta para reservar'}
+              </p>
+            </div>
           </div>
 
-          {/* {status === 'authenticated' && (
-						<Dialog>
-							<DialogTrigger asChild>
-								<Button variant={'secondary'}>
-									<LogOut size={16} />
-								</Button>
-							</DialogTrigger>
-							
-							<SignOutDialog />
-						</Dialog>
-					)} */}
-        </div>
+          <nav className='flex flex-1 flex-col gap-3 px-5 py-6'>
+            <SheetClose asChild>
+              <Link href='/' prefetch className='w-full'>
+                <Button
+                  variant='outline'
+                  className='flex w-full items-center justify-start gap-2 rounded-lg'
+                >
+                  <Home size={16} />
+                  Inicio
+                </Button>
+              </Link>
+            </SheetClose>
 
-        <div className='px-5'>
-          {/* {status === 'unauthenticated' && (
-						<Dialog>
-							<DialogTrigger asChild>
-								<Button 
-									variant={'secondary'} 
-									className='flex items-center justify-start w-full gap-2 mb-8 rounded-lg'>
-									<LogIn size={16} />
-									Fazer Login!
-								</Button>
-							</DialogTrigger>
-								
-							<SignInDialog />
-						</Dialog>
-					)} */}
+            <Button
+              variant='outline'
+              onClick={goToBookings}
+              disabled={isLoading}
+              className='flex w-full items-center justify-start gap-2 rounded-lg'
+            >
+              <CalendarDays size={16} />
+              Agendamentos
+            </Button>
 
-          {/* {status === 'authenticated' && (
-						<div className='flex flex-col gap-3'>
-							<Link href={'/'} prefetch={true}>
-								<Button 
-									variant={'outline'} 
-									className='flex items-center justify-start w-full gap-2 rounded-lg'>
-									<Home size={16} />
-									Início
-								</Button>
-							</Link>
+            {isAdmin && (
+              <SheetClose asChild>
+                <Link href='/admin/dashboard' prefetch className='w-full'>
+                  <Button
+                    variant='outline'
+                    className='flex w-full items-center justify-start gap-2 rounded-lg'
+                  >
+                    <LayoutDashboard size={16} />
+                    Painel admin
+                  </Button>
+                </Link>
+              </SheetClose>
+            )}
 
-							<Link href={'/agendamentos'} prefetch={true}>
-								<Button 
-									variant={'outline'} 
-									className='flex items-center justify-start w-full gap-2 rounded-lg'>
-									<CalendarDays size={16} />
-									Agendamentos
-								</Button>
-							</Link>
-						</div>
-					)} */}
-        </div>
-      </SheetContent>
-    </Sheet>
+            {!isAuthenticated && (
+              <Button
+                variant='default'
+                onClick={openSignIn}
+                disabled={isLoading}
+                className='mt-3 flex w-full items-center justify-start gap-2 rounded-lg'
+              >
+                <LogIn size={16} />
+                Fazer login
+              </Button>
+            )}
+          </nav>
+
+          {isAuthenticated && (
+            <div className='border-secondary border-t p-5'>
+              <Button
+                variant='secondary'
+                onClick={openSignOut}
+                className='flex w-full items-center justify-start gap-2 rounded-lg'
+              >
+                <LogOut size={16} />
+                Sair
+              </Button>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <Dialog open={isSignInOpen} onOpenChange={setSignInOpen}>
+        <SignInDialog onAuthenticated={() => setSignInOpen(false)} />
+      </Dialog>
+
+      <Dialog open={isSignOutOpen} onOpenChange={setSignOutOpen}>
+        <SignOutDialog onSignedOut={() => setSignOutOpen(false)} />
+      </Dialog>
+    </>
   );
 };

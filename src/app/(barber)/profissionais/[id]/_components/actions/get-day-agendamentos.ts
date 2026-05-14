@@ -4,8 +4,14 @@ import prisma from '@/lib/prisma';
 import { ACTIVE_AGENDAMENTO_STATUSES } from '@/lib/agendamentos';
 import { endOfDay, startOfDay } from 'date-fns';
 
+export type DayAgendamento = {
+  id: string;
+  data: string;
+  fim: string;
+};
+
 export const getDayAgendamentos = async (funcionarioId: string, date: Date) => {
-  const Agendamentos = await prisma.agendamento.findMany({
+  const agendamentos = await prisma.agendamento.findMany({
     where: {
       funcionarioId,
       status: {
@@ -15,8 +21,17 @@ export const getDayAgendamentos = async (funcionarioId: string, date: Date) => {
         lte: endOfDay(date),
         gte: startOfDay(date)
       }
+    },
+    select: {
+      id: true,
+      data: true,
+      fim: true
     }
   });
 
-  return Agendamentos;
+  return agendamentos.map((agendamento) => ({
+    id: agendamento.id,
+    data: agendamento.data.toISOString(),
+    fim: agendamento.fim.toISOString()
+  })) satisfies DayAgendamento[];
 };

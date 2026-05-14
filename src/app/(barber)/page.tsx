@@ -12,11 +12,12 @@ import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { AgendamentoItem } from '@/components/agendamento-item';
 import { ACTIVE_AGENDAMENTO_STATUSES } from '@/lib/agendamentos';
+import { serializeAgendamento } from '@/lib/client-serializers';
 
 export default async function Home() {
   const session = await auth();
 
-  const [funcionarios, confirmedAgendamentos] = await Promise.all([
+  const [funcionarios, confirmedAgendamentosData] = await Promise.all([
     prisma.funcionario.findMany({
       where: {
         ativo: true
@@ -40,6 +41,10 @@ export default async function Home() {
         })
       : Promise.resolve([])
   ]);
+
+  const confirmedAgendamentos = confirmedAgendamentosData.map((agendamento) =>
+    serializeAgendamento(agendamento)
+  );
 
   return (
     <div className='flex flex-col gap-6'>

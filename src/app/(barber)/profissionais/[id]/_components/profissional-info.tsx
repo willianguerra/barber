@@ -1,10 +1,10 @@
 import Image from 'next/image';
-import { Funcionario, type Servico } from '@prisma/client';
 
 import { MapPin, Star } from 'lucide-react';
+import type { FuncionarioClientData } from '@/types/client-models';
 
 interface FuncionarioDetailsProps {
-  funcionario: Funcionario;
+  funcionario: FuncionarioClientData;
 }
 
 export const FuncionarioInfo = ({ funcionario }: FuncionarioDetailsProps) => {

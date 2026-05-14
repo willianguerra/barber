@@ -10,7 +10,6 @@ import { format, setHours, setMinutes } from 'date-fns';
 
 import { saveAgendamento } from './actions/save-agendamento';
 import { generateDayTimeList } from './helpers/hours';
-import { Servico, Funcionario, Agendamento } from '@prisma/client';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -26,12 +25,19 @@ import {
 
 import { Loader2 } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
-import { getDayAgendamentos } from './actions/get-day-agendamentos';
+import {
+  getDayAgendamentos,
+  type DayAgendamento
+} from './actions/get-day-agendamentos';
 import { toast } from 'sonner';
+import type {
+  FuncionarioClientData,
+  ServicoClientData
+} from '@/types/client-models';
 
 interface ServicoItemProps {
-  funcionario: Funcionario;
-  servico: Servico;
+  funcionario: FuncionarioClientData;
+  servico: ServicoClientData;
   isAuth?: boolean;
 }
 
@@ -40,7 +46,8 @@ export const ServicoItem = ({
   servico,
   isAuth
 }: ServicoItemProps) => {
-  const { data } = useSession();
+  const { data, status } = useSession();
+  const isAuthenticated = status === 'authenticated' || isAuth;
 
   const [date, setDate] = React.useState<Date | undefined>(undefined);
   const [hour, setHour] = React.useState<string | undefined>();
@@ -49,11 +56,11 @@ export const ServicoItem = ({
   const [isUserAuth, setUserAuth] = React.useState(false);
   const [submitIsLoading, setSubmitIsLoading] = React.useState(false);
   const [haveDayAgendamentos, setHaveDayAgendamentos] = React.useState<
-    Agendamento[]
+    DayAgendamento[]
   >([]);
 
   const handleReserveServico = () => {
-    if (!isAuth) {
+    if (!isAuthenticated) {
       setUserAuth(true);
       return;
     }
@@ -86,8 +93,9 @@ export const ServicoItem = ({
       }
 
       const agendamento = haveDayAgendamentos.find((agendamento) => {
-        const agendamentoHour = agendamento.data.getHours();
-        const agendamentoMinute = agendamento.data.getMinutes();
+        const agendamentoDate = new Date(agendamento.data);
+        const agendamentoHour = agendamentoDate.getHours();
+        const agendamentoMinute = agendamentoDate.getMinutes();
 
         return agendamentoHour === timeHour && agendamentoMinute === timeMinute;
       });
@@ -295,7 +303,7 @@ export const ServicoItem = ({
           </Sheet>
 
           <Dialog open={isUserAuth} onOpenChange={setUserAuth}>
-            <SignInDialog />
+            <SignInDialog onAuthenticated={() => setUserAuth(false)} />
           </Dialog>
         </div>
       </div>

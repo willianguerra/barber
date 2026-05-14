@@ -1,8 +1,16 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
+import { signIn, useSession } from 'next-auth/react';
+import { useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
-import { signIn } from 'next-auth/react';
+import { FaGoogle } from 'react-icons/fa6';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { zodResolver } from '@hookform/resolvers/zod';
+
+import { RegisterDialog } from './register-dialog';
+import { Button } from './ui/button';
 import {
   Dialog,
   DialogContent,
@@ -12,19 +20,21 @@ import {
   DialogTitle,
   DialogTrigger
 } from './ui/dialog';
-
-import { Button } from './ui/button';
-import { FaGoogle } from 'react-icons/fa6';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { RegisterDialog } from './register-dialog';
-import { useState } from 'react';
 
-export function SignInDialog() {
+interface SignInDialogProps {
+  onAuthenticated?: () => void;
+}
+
+export function SignInDialog({ onAuthenticated }: SignInDialogProps) {
   const [registerUser, setRegisterUser] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+  const { update } = useSession();
 
   const loginSchema = z.object({
-    email: z.string().email('Email inválido').min(1, 'O email é obrigatório'),
+    email: z.string().email('Email invalido').min(1, 'O email e obrigatorio'),
     password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres')
   });
   type LoginFormInputs = z.infer<typeof loginSchema>;
@@ -38,19 +48,34 @@ export function SignInDialog() {
   });
 
   const handleLoginGoogle = async () => {
-    await signIn('google');
+    setIsLoading(true);
+
+    await signIn('google', {
+      callbackUrl: window.location.href
+    });
   };
 
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
-    const result = await signIn('credentials', {
-      redirect: false,
-      email: data.email,
-      password: data.password
-    });
-    if (result?.error) {
-      toast('Credenciais inválidas');
-    } else {
-      toast('Usuário logado com sucesso!');
+    setIsLoading(true);
+
+    try {
+      const result = await signIn('credentials', {
+        redirect: false,
+        email: data.email,
+        password: data.password
+      });
+
+      if (result?.error) {
+        toast('Credenciais invalidas');
+        return;
+      }
+
+      await update();
+      router.refresh();
+      onAuthenticated?.();
+      toast('Usuario logado com sucesso!');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -58,7 +83,7 @@ export function SignInDialog() {
     <DialogContent className='flex flex-col items-center justify-center rounded-lg border-none'>
       <DialogHeader>
         <DialogTitle className='text-center'>
-          Faça login na plataforma
+          Faca login na plataforma
         </DialogTitle>
       </DialogHeader>
 
@@ -94,7 +119,7 @@ export function SignInDialog() {
 
               <div className='mt-1 mb-3'>
                 <div className='mt-0 flex items-center gap-2'>
-                  <span className='text-sm text-gray-400'>Não tem conta?</span>
+                  <span className='text-sm text-gray-400'>Nao tem conta?</span>
 
                   <Dialog open={registerUser} onOpenChange={setRegisterUser}>
                     <DialogTrigger asChild>
@@ -107,8 +132,8 @@ export function SignInDialog() {
                   </Dialog>
                 </div>
               </div>
-              <Button type='submit' className='w-full'>
-                Login
+              <Button type='submit' className='w-full' disabled={isLoading}>
+                {isLoading ? 'Entrando...' : 'Login'}
               </Button>
             </div>
           </form>
@@ -121,6 +146,7 @@ export function SignInDialog() {
             <Button
               variant={'outline'}
               onClick={handleLoginGoogle}
+              disabled={isLoading}
               className='flex w-full items-center justify-center gap-2 font-bold'
             >
               <FaGoogle className='text-base text-white' />

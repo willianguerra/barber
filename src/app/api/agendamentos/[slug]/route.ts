@@ -5,6 +5,7 @@ import {
   unauthorizedResponse
 } from '@/lib/auth-guards';
 import { ACTIVE_AGENDAMENTO_STATUSES } from '@/lib/agendamentos';
+import { serializeAgendamento } from '@/lib/client-serializers';
 import prisma from '@/lib/prisma';
 import { NextResponse } from 'next/server';
 
@@ -65,7 +66,11 @@ export async function GET(
   ]);
 
   return NextResponse.json({
-    confirmedAgendamentos,
-    finishedAgendamentos
+    confirmedAgendamentos: confirmedAgendamentos.map((agendamento) =>
+      serializeAgendamento(agendamento)
+    ),
+    finishedAgendamentos: finishedAgendamentos.map((agendamento) =>
+      serializeAgendamento(agendamento)
+    )
   });
 }

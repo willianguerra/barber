@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { v2 as cloudinary } from 'cloudinary';
 import { forbiddenResponse, requireAdminSession } from '@/lib/auth-guards';
+import { serializeServico } from '@/lib/client-serializers';
 
 // Configuração do Cloudinary
 cloudinary.config({
@@ -94,5 +95,7 @@ export async function GET() {
     }
   });
 
-  return NextResponse.json(servicos);
+  return NextResponse.json(
+    servicos.map((servico) => serializeServico(servico))
+  );
 }

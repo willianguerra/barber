@@ -9,26 +9,28 @@ import { SignInDialog } from './signin-dialog';
 import { HamburgerMenu } from './hamburger-menu';
 import { Dialog, DialogTrigger } from './ui/dialog';
 
-import { CalendarDays, UserCircle2Icon } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, UserCircle2Icon } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { SignOutDialog } from './signout-dialog';
+import { USER_ROLES } from '@/lib/roles';
 
 export const Header = () => {
-  const [isUserAuth, setUserAuth] = useState(false);
+  const [isSignInOpen, setSignInOpen] = useState(false);
 
   const { data, status } = useSession();
   const router = useRouter();
+  const isAuthenticated = status === 'authenticated';
+  const isAdmin = data?.user?.role === USER_ROLES.ADMIN;
 
   const handleToBookings = () => {
-    if (isUserAuth) {
+    if (isAuthenticated) {
       router.push('/agendamentos');
-    } else {
-      setUserAuth(true);
+      return;
     }
-  };
 
-  console.log('header', data);
+    setSignInOpen(true);
+  };
 
   return (
     <header className='bg-background border-secondary flex items-center justify-between border-b p-5 lg:px-32'>
@@ -43,7 +45,7 @@ export const Header = () => {
 
       <div className='hidden lg:flex lg:gap-2'>
         {status === 'unauthenticated' && (
-          <Dialog open={isUserAuth} onOpenChange={setUserAuth}>
+          <Dialog open={isSignInOpen} onOpenChange={setSignInOpen}>
             <DialogTrigger asChild>
               <Button className='flex w-full items-center justify-start gap-2 rounded-lg'>
                 <UserCircle2Icon size={16} />
@@ -51,7 +53,7 @@ export const Header = () => {
               </Button>
             </DialogTrigger>
 
-            <SignInDialog />
+            <SignInDialog onAuthenticated={() => setSignInOpen(false)} />
           </Dialog>
         )}
 
@@ -63,6 +65,19 @@ export const Header = () => {
           <CalendarDays size={16} />
           Agendamentos
         </Button>
+
+        {isAdmin && (
+          <Button
+            variant='secondary'
+            asChild
+            className='flex items-center justify-start gap-2'
+          >
+            <Link href='/admin/dashboard' prefetch>
+              <LayoutDashboard size={16} />
+              Painel admin
+            </Link>
+          </Button>
+        )}
 
         {status === 'authenticated' && (
           <Dialog>
