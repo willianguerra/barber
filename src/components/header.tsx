@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 
 import { Button } from './ui/button';
+import { fotoOuFallback } from '@/lib/images';
 import { SignInDialog } from './signin-dialog';
 import { HamburgerMenu } from './hamburger-menu';
 import { Dialog, DialogTrigger } from './ui/dialog';
@@ -84,10 +85,7 @@ export const Header = () => {
             <DialogTrigger asChild>
               <div className='hover:bg-secondary/70 flex w-full cursor-pointer items-center gap-2 rounded-md px-4'>
                 <Image
-                  src={
-                    data?.user?.image ??
-                    'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'
-                  }
+                  src={fotoOuFallback(data?.user?.image)}
                   alt={data?.user?.name ?? 'Erro ao carregar imagem!'}
                   width={28}
                   height={28}

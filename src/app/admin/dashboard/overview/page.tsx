@@ -1,9 +1,11 @@
+import type { Metadata } from 'next';
+
 import OverViewPage from '@/features/overview/components/overview';
 
-export default async function OverView() {
-  return (
-    <div>
-      <OverViewPage />
-    </div>
-  );
+export const metadata: Metadata = {
+  title: 'Dashboard'
+};
+
+export default function OverView() {
+  return <OverViewPage />;
 }

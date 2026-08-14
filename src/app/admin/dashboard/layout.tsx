@@ -2,39 +2,44 @@ import KBar from '@/components/kbar';
 import AppSidebar from '@/components/layout/app-sidebar';
 import Header from '@/components/layout/header';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { requireAdminSession } from '@/lib/auth-guards';
-import type { Metadata } from 'next';
+import { requirePainelSession } from '@/lib/auth-guards';
+import { getConfiguracaoEmpresa, nomeExibicao } from '@/lib/configuracao';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-
-export const metadata: Metadata = {
-  title: 'Next Shadcn Dashboard Starter',
-  description: 'Basic dashboard with Next.js and Shadcn'
-};
 
 export default async function DashboardLayout({
   children
 }: {
   children: React.ReactNode;
 }) {
-  const session = await requireAdminSession();
+  // Admin, recepção e profissional entram no painel; o que cada um enxerga é
+  // decidido pela permissão, na sidebar e em cada rota.
+  const session = await requirePainelSession();
 
   if (!session) {
     redirect('/');
   }
 
-  // Persisting the sidebar state in the cookie.
-  const cookieStore = await cookies();
+  const [empresa, cookieStore] = await Promise.all([
+    getConfiguracaoEmpresa(),
+    cookies()
+  ]);
+
   const defaultOpen = cookieStore.get('sidebar:state')?.value === 'true';
+
   return (
     <KBar>
       <SidebarProvider defaultOpen={defaultOpen}>
-        <AppSidebar />
+        <AppSidebar
+          identidade={{
+            nome: nomeExibicao(empresa),
+            logo: empresa.logo,
+            logoCompacta: empresa.logoCompacta
+          }}
+        />
         <SidebarInset>
           <Header />
-          {/* page main content */}
           {children}
-          {/* page main content ends */}
         </SidebarInset>
       </SidebarProvider>
     </KBar>

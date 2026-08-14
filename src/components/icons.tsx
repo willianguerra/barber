@@ -23,11 +23,13 @@ import {
   NotebookPen,
   Pizza,
   Plus,
+  Scissors,
   Settings,
   SunMedium,
   Trash,
   Twitter,
   User,
+  Wallet,
   UserCircle2Icon,
   UserPen,
   UserX2Icon,
@@ -38,6 +40,8 @@ export type Icon = LucideIcon;
 
 export const Icons = {
   dashboard: LayoutDashboardIcon,
+  scissors: Scissors,
+  wallet: Wallet,
   logo: Command,
   login: LogIn,
   close: X,

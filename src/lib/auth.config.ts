@@ -7,6 +7,8 @@ import { JWT } from 'next-auth/jwt';
 import { z } from 'zod';
 
 import prisma from '@/lib/prisma';
+import { logger } from '@/lib/logger';
+import { ipDaRequisicao, REGRAS, verificarRateLimit } from '@/lib/rate-limit';
 import { isUserRole, USER_ROLES } from '@/lib/roles';
 
 const CredentialsSchema = z.object({
@@ -52,6 +54,24 @@ const authConfig = {
         try {
           const { email, password } = CredentialsSchema.parse(credentials);
 
+          // Duas contagens independentes: por IP (impede varrer muitas contas
+          // de uma origem) e por email (impede força bruta distribuída contra
+          // uma conta específica). Checar antes do bcrypt também evita gastar
+          // CPU com tentativa que já seria recusada.
+          const [porIp, porEmail] = await Promise.all([
+            verificarRateLimit(REGRAS.login, `ip:${ipDaRequisicao(request)}`),
+            verificarRateLimit(REGRAS.login, `email:${email}`)
+          ]);
+
+          if (!porIp.permitido || !porEmail.permitido) {
+            logger.warn('Login bloqueado por rate limit', {
+              email,
+              porIp: porIp.permitido,
+              porEmail: porEmail.permitido
+            });
+            return null;
+          }
+
           const user = await prisma.usuario.findFirst({
             where: {
               email: {
@@ -71,10 +91,10 @@ const authConfig = {
           return {
             id: user.id,
             name: user.nome,
-            email: user.email,
-            image: user.foto,
+            email: user.email ?? undefined,
+            image: user.foto ?? undefined,
             nome: user.nome,
-            foto: user.foto,
+            foto: user.foto ?? undefined,
             role: mapRole(user.role)
           };
         } catch {

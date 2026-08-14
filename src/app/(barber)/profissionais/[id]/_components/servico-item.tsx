@@ -1,7 +1,6 @@
-/* eslint-disable no-console */
 'use client';
 
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback } from 'react';
 import Image from 'next/image';
 import { useSession } from 'next-auth/react';
 
@@ -9,7 +8,6 @@ import { ptBR } from 'date-fns/locale';
 import { format, setHours, setMinutes } from 'date-fns';
 
 import { saveAgendamento } from './actions/save-agendamento';
-import { generateDayTimeList } from './helpers/hours';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,26 +23,30 @@ import {
 
 import { Loader2 } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
-import {
-  getDayAgendamentos,
-  type DayAgendamento
-} from './actions/get-day-agendamentos';
 import { toast } from 'sonner';
 import type {
   FuncionarioClientData,
   ServicoClientData
 } from '@/types/client-models';
+import { fotoOuFallback } from '@/lib/images';
+import { useHorariosDisponiveis } from '@/hooks/use-horarios-disponiveis';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface ServicoItemProps {
   funcionario: FuncionarioClientData;
   servico: ServicoClientData;
   isAuth?: boolean;
+  /** Vêm de Configurações → Agenda. */
+  exibirPreco?: boolean;
+  exibirDuracao?: boolean;
 }
 
 export const ServicoItem = ({
   funcionario,
   servico,
-  isAuth
+  isAuth,
+  exibirPreco = true,
+  exibirDuracao = true
 }: ServicoItemProps) => {
   const { data, status } = useSession();
   const isAuthenticated = status === 'authenticated' || isAuth;
@@ -55,9 +57,6 @@ export const ServicoItem = ({
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [isUserAuth, setUserAuth] = React.useState(false);
   const [submitIsLoading, setSubmitIsLoading] = React.useState(false);
-  const [haveDayAgendamentos, setHaveDayAgendamentos] = React.useState<
-    DayAgendamento[]
-  >([]);
 
   const handleReserveServico = () => {
     if (!isAuthenticated) {
@@ -67,46 +66,17 @@ export const ServicoItem = ({
     setIsSheetOpen(true);
   };
 
-  const timeList = useMemo(() => {
-    if (!date) {
-      return [];
-    }
-
-    const now = new Date(); // data atual do dispositivo do usuário.
-
-    return generateDayTimeList(date).filter((time) => {
-      const timeHour = Number(time.split(':')[0]);
-      const timeMinute = Number(time.split(':')[1]);
-
-      // se a data for a data atual e o horário for anterior ao horário atual, vai removê-lo da lista. (implementação minha)
-      if (
-        date.getDate() === now.getDate() &&
-        date.getMonth() === now.getMonth() &&
-        date.getFullYear() === now.getFullYear()
-      ) {
-        if (
-          now.getHours() > timeHour ||
-          (now.getHours() === timeHour && now.getMinutes() > timeMinute)
-        ) {
-          return false;
-        }
-      }
-
-      const agendamento = haveDayAgendamentos.find((agendamento) => {
-        const agendamentoDate = new Date(agendamento.data);
-        const agendamentoHour = agendamentoDate.getHours();
-        const agendamentoMinute = agendamentoDate.getMinutes();
-
-        return agendamentoHour === timeHour && agendamentoMinute === timeMinute;
-      });
-
-      if (!agendamento) {
-        return true;
-      }
-
-      return false;
-    });
-  }, [date, haveDayAgendamentos]);
+  // Os horários vêm do servidor, que é quem conhece expediente, jornada do
+  // profissional, bloqueios, duração do serviço e a agenda do Google.
+  const {
+    slots: timeList,
+    carregando: carregandoHorarios,
+    mensagem: mensagemIndisponibilidade
+  } = useHorariosDisponiveis({
+    funcionarioId: funcionario.id,
+    servicoId: servico.id,
+    data: date
+  });
 
   const handleSelectHour = useCallback((time: string) => {
     setHour(time);
@@ -117,52 +87,41 @@ export const ServicoItem = ({
     setHour(undefined);
   }, []);
 
-  useEffect(() => {
-    if (!date) {
+  const handleAgendamentoSubmit = async () => {
+    if (!date || !hour || !data?.user) {
       return;
     }
 
-    const refreshAvailableHours = async () => {
-      const dayAgendamentos = await getDayAgendamentos(funcionario.id, date);
-
-      setHaveDayAgendamentos(dayAgendamentos);
-    };
-
-    refreshAvailableHours();
-  }, [date, funcionario.id]);
-
-  const handleAgendamentoSubmit = async () => {
-    event?.preventDefault();
     setSubmitIsLoading(true);
-    try {
-      if (!date || !hour || !data?.user) {
-        return;
-      }
 
+    try {
       const dateHour = Number(hour.split(':')[0]);
       const dateMinute = Number(hour.split(':')[1]);
       const selectedDate = setMinutes(setHours(date, dateHour), dateMinute);
 
-      await saveAgendamento({
+      const resultado = await saveAgendamento({
         servicoId: servico.id,
         funcionarioId: funcionario.id,
         data: selectedDate,
-        usuarioId: (data?.user as any).id
+        usuarioId: (data.user as { id: string }).id
       });
 
+      // O servidor revalida o horário na hora de gravar; se alguém pegou o
+      // slot nesse meio-tempo, a explicação vem de lá.
+      if (!resultado.ok) {
+        toast.error(resultado.erro, { position: 'top-center' });
+        return;
+      }
+
       setIsSheetOpen(false);
-      toast('Sua reserva foi agendada com sucesso.', {
+      toast.success('Sua reserva foi agendada com sucesso.', {
         position: 'top-center'
       });
 
       setDate(undefined);
       setHour(undefined);
-    } catch (error) {
-      console.error(error);
     } finally {
-      setTimeout(() => {
-        setSubmitIsLoading(false);
-      }, 4000);
+      setSubmitIsLoading(false);
     }
   };
 
@@ -172,10 +131,7 @@ export const ServicoItem = ({
         <Image
           width={128}
           height={128}
-          src={
-            servico.foto ??
-            'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'
-          }
+          src={fotoOuFallback(servico.foto)}
           alt={servico.nome}
           className='object-fill transition-all group-hover:scale-105 group-hover:transition-all'
         />
@@ -183,15 +139,21 @@ export const ServicoItem = ({
 
       <div className='flex flex-4 flex-col justify-between gap-1'>
         <h2 className='font-bold tracking-tight'>{servico.nome}</h2>
-        <p className='text-sm text-gray-400'>{servico.duracao}</p>
+        {exibirDuracao && (
+          <p className='text-muted-foreground text-sm'>{servico.duracao} min</p>
+        )}
 
-        <div className='mt-2 flex items-center justify-between'>
-          <span className='text-primary text-sm font-bold uppercase'>
-            {Intl.NumberFormat('pt-BR', {
-              style: 'currency',
-              currency: 'BRL'
-            }).format(Number(servico.preco))}
-          </span>
+        <div className='mt-2 flex items-center justify-between gap-2'>
+          {exibirPreco ? (
+            <span className='text-primary text-sm font-bold uppercase'>
+              {Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+              }).format(Number(servico.preco))}
+            </span>
+          ) : (
+            <span />
+          )}
 
           <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
             <Button
@@ -218,21 +180,33 @@ export const ServicoItem = ({
               </div>
 
               {date && (
-                <div className='border-secondary flex gap-3 overflow-x-auto border-b px-5 py-6 [&::-webkit-scrollbar]:hidden'>
-                  {timeList.length > 0 ? (
-                    timeList.map((time, index) => (
-                      <Button
-                        key={index}
-                        onClick={() => handleSelectHour(time)}
-                        variant={hour === time ? 'default' : 'outline'}
-                        className='rounded-full text-sm font-bold'
-                      >
-                        {time}
-                      </Button>
-                    ))
+                <div className='border-secondary border-b px-5 py-6'>
+                  {carregandoHorarios ? (
+                    <div className='flex gap-3 overflow-hidden'>
+                      {Array.from({ length: 5 }).map((_, indice) => (
+                        <Skeleton
+                          key={indice}
+                          className='h-9 w-20 shrink-0 rounded-full'
+                        />
+                      ))}
+                    </div>
+                  ) : timeList.length > 0 ? (
+                    <div className='flex gap-3 overflow-x-auto [&::-webkit-scrollbar]:hidden'>
+                      {timeList.map((time) => (
+                        <Button
+                          key={time}
+                          onClick={() => handleSelectHour(time)}
+                          variant={hour === time ? 'default' : 'outline'}
+                          className='shrink-0 rounded-full text-sm font-bold'
+                        >
+                          {time}
+                        </Button>
+                      ))}
+                    </div>
                   ) : (
-                    <p className='mx-auto py-2 text-center text-gray-400 uppercase'>
-                      Sem datas disponíveis!
+                    <p className='text-muted-foreground py-2 text-center text-sm'>
+                      {mensagemIndisponibilidade ??
+                        'Não há horários livres nesta data.'}
                     </p>
                   )}
                 </div>

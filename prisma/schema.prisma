@@ -7,8 +7,14 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// =============================================================================
+// Enums
+// =============================================================================
+
 enum UsuarioRole {
   admin
+  recepcao
+  profissional
   cliente
 }
 
@@ -42,50 +48,151 @@ enum PagamentoMetodo {
   OUTRO
 }
 
+enum TipoBloqueio {
+  HORARIO
+  DIA
+  PERIODO
+  FERIAS
+}
+
+enum ThemeMode {
+  claro
+  escuro
+  sistema
+}
+
+enum SyncStatus {
+  PENDING
+  SYNCED
+  FAILED
+  NAO_APLICAVEL
+}
+
+enum NotificationEvento {
+  AGENDAMENTO_CRIADO
+  AGENDAMENTO_CONFIRMADO
+  AGENDAMENTO_REAGENDADO
+  AGENDAMENTO_CANCELADO
+  AGENDAMENTO_CONCLUIDO
+  LEMBRETE_24H
+  LEMBRETE_2H
+  PEDIDO_AVALIACAO
+}
+
+enum NotificationCanal {
+  EMAIL
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  CANCELADO
+}
+
+enum TokenAgendamentoAcao {
+  GERENCIAR
+  AVALIAR
+}
+
+// =============================================================================
+// Pessoas
+// =============================================================================
+
 model Usuario {
-  id           String        @id @default(uuid())
+  id           String      @id @default(uuid())
   nome         String
-  email        String        @unique
-  senha        String
-  foto         String
+  email        String?     @unique
+  senha        String?
+  foto         String?
   telefone     String?
-  role         UsuarioRole   @default(cliente)
-  ativo        Boolean       @default(true)
-  criadoEm     DateTime      @default(now())
-  atualizadoEm DateTime      @updatedAt
-  agendamentos Agendamento[]
-  avaliacoes   Avaliacao[]
+  whatsapp     String?
+  observacoes  String?
+  role         UsuarioRole @default(cliente)
+  ativo        Boolean     @default(true)
+  criadoEm     DateTime    @default(now())
+  atualizadoEm DateTime    @updatedAt
+
+  agendamentos        Agendamento[]
+  avaliacoes          Avaliacao[]
+  funcionario         Funcionario?
+  passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]
+
+  @@index([telefone])
+  @@index([role, ativo])
 }
 
 model Funcionario {
-  id               String            @id @default(uuid())
-  nome             String
-  email            String            @unique
-  foto             String
-  telefone         String?
-  ativo            Boolean           @default(true)
-  criadoEm         DateTime          @default(now())
-  atualizadoEm     DateTime          @updatedAt
+  id           String   @id @default(uuid())
+  usuarioId    String?  @unique
+  nome         String
+  email        String   @unique
+  foto         String?
+  telefone     String?
+  bio          String?
+  cargo        String?
+  cor          String   @default("blue")
+  comissao     Decimal? @db.Decimal(5, 2)
+  ordem        Int      @default(0)
+  ativo        Boolean  @default(true)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  usuario          Usuario?                 @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
   agendamentos     Agendamento[]
   avaliacoes       Avaliacao[]
   bloqueios        BloqueioAgenda[]
   disponibilidades Disponibilidade[]
-  servicos         Servico[]         @relation("FuncionarioToServico")
+  servicos         Servico[]                @relation("FuncionarioToServico")
+  googleCalendar   IntegracaoGoogleCalendar?
+
+  @@index([ativo])
+}
+
+// =============================================================================
+// Catálogo
+// =============================================================================
+
+model CategoriaServico {
+  id           String    @id @default(uuid())
+  nome         String    @unique
+  descricao    String?
+  ordem        Int       @default(0)
+  ativo        Boolean   @default(true)
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime  @updatedAt
+  servicos     Servico[]
 }
 
 model Servico {
-  id           String        @id @default(uuid())
-  nome         String
-  duracao      Int
-  preco        Decimal       @db.Decimal(10, 2)
-  foto         String?
-  color        String
-  ativo        Boolean       @default(true)
-  criadoEm     DateTime      @default(now())
-  atualizadoEm DateTime      @updatedAt
+  id            String   @id @default(uuid())
+  nome          String
+  descricao     String?
+  categoriaId   String?
+  duracao       Int
+  intervaloApos Int      @default(0)
+  preco         Decimal  @db.Decimal(10, 2)
+  foto          String?
+  color         String
+  ordem         Int      @default(0)
+  ativo         Boolean  @default(true)
+  criadoEm      DateTime @default(now())
+  atualizadoEm  DateTime @updatedAt
+
+  categoria    CategoriaServico? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
   agendamentos Agendamento[]
-  funcionarios Funcionario[] @relation("FuncionarioToServico")
+  funcionarios Funcionario[]     @relation("FuncionarioToServico")
+
+  @@index([ativo])
+  @@index([categoriaId])
 }
+
+// =============================================================================
+// Disponibilidade
+// =============================================================================
 
 model Disponibilidade {
   id            String      @id @default(uuid())
@@ -101,18 +208,38 @@ model Disponibilidade {
   @@index([funcionarioId, diaSemana])
 }
 
+/// Horário de funcionamento do estabelecimento. Vários intervalos por dia.
+model HorarioFuncionamento {
+  id           String   @id @default(uuid())
+  diaSemana    Int
+  inicio       String
+  fim          String
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([diaSemana, inicio, fim])
+  @@index([diaSemana])
+}
+
 model BloqueioAgenda {
-  id            String      @id @default(uuid())
-  funcionarioId String
+  id            String       @id @default(uuid())
+  /// Nulo = bloqueio do estabelecimento inteiro (feriado, reforma...)
+  funcionarioId String?
   inicio        DateTime
   fim           DateTime
+  tipo          TipoBloqueio @default(HORARIO)
   motivo        String?
-  criadoEm      DateTime    @default(now())
-  atualizadoEm  DateTime    @updatedAt
-  funcionario   Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+  criadoEm      DateTime     @default(now())
+  atualizadoEm  DateTime     @updatedAt
+  funcionario   Funcionario? @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
 
   @@index([funcionarioId, inicio, fim])
+  @@index([inicio, fim])
 }
+
+// =============================================================================
+// Agendamentos
+// =============================================================================
 
 model Agendamento {
   id                 String            @id @default(uuid())
@@ -122,6 +249,7 @@ model Agendamento {
   data               DateTime
   fim                DateTime
   duracaoMinutos     Int
+  intervaloApos      Int               @default(0)
   valor              Decimal           @db.Decimal(10, 2)
   status             AgendamentoStatus @default(PENDENTE)
   origem             AgendamentoOrigem @default(CLIENTE)
@@ -135,11 +263,22 @@ model Agendamento {
   prazoCancelamento  DateTime?
   criadoEm           DateTime          @default(now())
   atualizadoEm       DateTime          @updatedAt
-  servico            Servico           @relation(fields: [servicoId], references: [id])
-  funcionario        Funcionario       @relation(fields: [funcionarioId], references: [id])
-  usuario            Usuario           @relation(fields: [usuarioId], references: [id])
-  pagamento          Pagamento?
-  avaliacao          Avaliacao?
+
+  // Google Calendar
+  googleEventId        String?
+  googleCalendarId     String?
+  googleSyncStatus     SyncStatus @default(NAO_APLICAVEL)
+  googleSyncErro       String?
+  googleSyncTentativas Int        @default(0)
+  googleSyncEm         DateTime?
+
+  servico          Servico             @relation(fields: [servicoId], references: [id])
+  funcionario      Funcionario         @relation(fields: [funcionarioId], references: [id])
+  usuario          Usuario             @relation(fields: [usuarioId], references: [id])
+  pagamento        Pagamento?
+  avaliacao        Avaliacao?
+  tokens           TokenAgendamento[]
+  notificationJobs NotificationJob[]
 
   @@index([usuarioId])
   @@index([funcionarioId])
@@ -148,6 +287,23 @@ model Agendamento {
   @@index([funcionarioId, data, fim])
   @@index([usuarioId, data, fim])
   @@index([status, data])
+  @@index([googleEventId])
+  @@index([googleSyncStatus])
+}
+
+/// Token opaco que dá ao cliente acesso ao próprio agendamento sem login.
+model TokenAgendamento {
+  id            String               @id @default(uuid())
+  agendamentoId String
+  tokenHash     String               @unique
+  acao          TokenAgendamentoAcao @default(GERENCIAR)
+  expiraEm      DateTime
+  usadoEm       DateTime?
+  criadoEm      DateTime             @default(now())
+  agendamento   Agendamento          @relation(fields: [agendamentoId], references: [id], onDelete: Cascade)
+
+  @@index([agendamentoId])
+  @@index([expiraEm])
 }
 
 model Pagamento {
@@ -157,6 +313,8 @@ model Pagamento {
   status        PagamentoStatus  @default(PENDENTE)
   metodo        PagamentoMetodo?
   pagoEm        DateTime?
+  registradoPor String?
+  observacao    String?
   externalId    String?
   criadoEm      DateTime         @default(now())
   atualizadoEm  DateTime         @updatedAt
@@ -164,6 +322,7 @@ model Pagamento {
 
   @@index([status])
   @@index([externalId])
+  @@index([pagoEm])
 }
 
 model Avaliacao {
@@ -173,6 +332,7 @@ model Avaliacao {
   agendamentoId String?      @unique
   nota          Int
   comentario    String?
+  publica       Boolean      @default(true)
   criadoEm      DateTime     @default(now())
   funcionario   Funcionario  @relation(fields: [funcionarioId], references: [id])
   usuario       Usuario      @relation(fields: [usuarioId], references: [id])
@@ -180,4 +340,205 @@ model Avaliacao {
 
   @@index([usuarioId])
   @@index([funcionarioId])
+}
+
+// =============================================================================
+// Configurações (uma única barbearia — tabelas de linha única)
+// =============================================================================
+
+model ConfiguracaoEmpresa {
+  id String @id @default("singleton")
+
+  // Identificação
+  nome        String  @default("Minha Barbearia")
+  nomeFantasia String?
+  descricao   String?
+
+  // Contato
+  telefone String?
+  whatsapp String?
+  email    String?
+
+  // Endereço
+  endereco    String?
+  numero      String?
+  complemento String?
+  bairro      String?
+  cidade      String?
+  estado      String?
+  cep         String?
+
+  // Redes
+  instagram String?
+  site      String?
+
+  // Regionalização
+  timezone String @default("America/Sao_Paulo")
+  moeda    String @default("BRL")
+
+  // Identidade visual
+  logo            String?
+  logoCompacta    String?
+  favicon         String?
+  banner          String?
+  imagemPublica   String?
+  primaryColor    String    @default("#7c3aed")
+  secondaryColor  String    @default("#1e1b2e")
+  accentColor     String    @default("#a78bfa")
+  themeMode       ThemeMode @default(sistema)
+  borderRadius    String    @default("0.5rem")
+  welcomeMessage  String?
+
+  atualizadoEm DateTime @updatedAt
+}
+
+model ConfiguracaoAgendamento {
+  id String @id @default("singleton")
+
+  intervaloSlotsMinutos   Int     @default(30)
+  antecedenciaMinimaMin   Int     @default(60)
+  janelaMaximaDias        Int     @default(60)
+  permitirCancelamento    Boolean @default(true)
+  antecedenciaCancelaMin  Int     @default(120)
+  permitirReagendamento   Boolean @default(true)
+  antecedenciaReagendaMin Int     @default(120)
+  confirmacaoAutomatica   Boolean @default(false)
+  permitirEscolherProfissional Boolean @default(true)
+  permitirQualquerProfissional Boolean @default(true)
+  permitirAgendamentoSemLogin  Boolean @default(true)
+  exibirPreco             Boolean @default(true)
+  exibirDuracao           Boolean @default(true)
+  exibirAvaliacoesPublicas Boolean @default(true)
+  mensagemPosConfirmacao  String?
+
+  atualizadoEm DateTime @updatedAt
+}
+
+model ConfiguracaoNotificacao {
+  id     String             @id @default(uuid())
+  evento NotificationEvento
+  canal  NotificationCanal
+  ativo  Boolean            @default(false)
+
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([evento, canal])
+}
+
+// =============================================================================
+// Integrações
+// =============================================================================
+
+model IntegracaoGoogleCalendar {
+  id            String   @id @default(uuid())
+  funcionarioId String   @unique
+  googleEmail   String
+  /// Criptografado com INTEGRATION_ENCRYPTION_KEY
+  accessToken   String
+  /// Criptografado com INTEGRATION_ENCRYPTION_KEY
+  refreshToken  String
+  expiraEm      DateTime
+  calendarId    String   @default("primary")
+  ativo         Boolean  @default(true)
+  ultimaSync    DateTime?
+  ultimoErro    String?
+  criadoEm      DateTime @default(now())
+  atualizadoEm  DateTime @updatedAt
+
+  funcionario Funcionario @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+}
+
+model ConfiguracaoWhatsApp {
+  id String @id @default("singleton")
+
+  phoneNumberId      String?
+  businessAccountId  String?
+  /// Criptografado com INTEGRATION_ENCRYPTION_KEY
+  accessToken        String?
+  /// Criptografado com INTEGRATION_ENCRYPTION_KEY
+  verifyToken        String?
+  graphApiVersion    String  @default("v21.0")
+  numeroConectado    String?
+  ativo              Boolean @default(false)
+  ultimoErro         String?
+
+  atualizadoEm DateTime @updatedAt
+}
+
+// =============================================================================
+// Motor de notificações
+// =============================================================================
+
+model NotificationJob {
+  id             String             @id @default(uuid())
+  agendamentoId  String?
+  evento         NotificationEvento
+  canal          NotificationCanal
+  destinatario   String
+  payload        Json
+  status         NotificationStatus @default(PENDING)
+  tentativas     Int                @default(0)
+  proximaTentativa DateTime         @default(now())
+  erro           String?
+  /// Impede que o mesmo evento/canal seja enfileirado duas vezes.
+  chaveUnica     String             @unique
+  criadoEm       DateTime           @default(now())
+  processadoEm   DateTime?
+
+  agendamento Agendamento?      @relation(fields: [agendamentoId], references: [id], onDelete: Cascade)
+  logs        NotificationLog[]
+
+  @@index([status, proximaTentativa])
+  @@index([agendamentoId])
+}
+
+model NotificationLog {
+  id        String            @id @default(uuid())
+  jobId     String
+  canal     NotificationCanal
+  sucesso   Boolean
+  /// ID da mensagem no provedor (Resend / WhatsApp), quando houver.
+  messageId String?
+  detalhe   String?
+  criadoEm  DateTime          @default(now())
+
+  job NotificationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@index([messageId])
+}
+
+// =============================================================================
+// Segurança e auditoria
+// =============================================================================
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  usuarioId String
+  tokenHash String    @unique
+  expiraEm  DateTime
+  usadoEm   DateTime?
+  criadoEm  DateTime  @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([expiraEm])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  usuarioId  String?
+  acao       String
+  entidade   String
+  entidadeId String?
+  detalhes   Json?
+  ip         String?
+  criadoEm   DateTime @default(now())
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([entidade, entidadeId])
+  @@index([usuarioId])
+  @@index([criadoEm])
 }

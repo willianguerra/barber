@@ -1,7 +1,11 @@
 import Image from 'next/image';
+import Link from 'next/link';
 
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { CalendarPlus } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
 
 import { Search } from './_components/search';
 import { FuncionariosItem } from './_components/funcionario-item';
@@ -73,8 +77,15 @@ export default async function Home() {
                 </p>
               </div>
 
-              <div className='px-5 lg:px-0'>
+              <div className='space-y-3 px-5 lg:px-0'>
                 <Search />
+
+                <Button asChild size='lg' className='w-full sm:w-auto'>
+                  <Link href='/agendar'>
+                    <CalendarPlus className='mr-2 size-5' />
+                    Agendar horário
+                  </Link>
+                </Button>
               </div>
             </div>
 

@@ -1,7 +1,6 @@
-/* eslint-disable no-console */
 'use client';
 
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback } from 'react';
 import Image from 'next/image';
 
 import { ptBR } from 'date-fns/locale';
@@ -19,14 +18,12 @@ import {
 
 import { Loader2 } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
-import {
-  getDayAgendamentos,
-  type DayAgendamento
-} from '@/app/(barber)/profissionais/[id]/_components/actions/get-day-agendamentos';
 import { saveAgendamento } from '@/app/(barber)/profissionais/[id]/_components/actions/save-agendamento';
-import { generateDayTimeList } from '@/app/(barber)/profissionais/[id]/_components/helpers/hours';
 import { updateAgendamento } from '@/app/(barber)/profissionais/[id]/_components/actions/update-agendamento';
 import { toast } from 'sonner';
+import { useHorariosDisponiveis } from '@/hooks/use-horarios-disponiveis';
+import { Skeleton } from '@/components/ui/skeleton';
+import { fotoOuFallback } from '@/lib/images';
 import type {
   FuncionarioClientData,
   ServicoClientData
@@ -50,54 +47,23 @@ export const AgendamentoAdminItem = ({
 
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
   const [submitIsLoading, setSubmitIsLoading] = React.useState(false);
-  const [haveDayAgendamentos, setHaveDayAgendamentos] = React.useState<
-    DayAgendamento[]
-  >([]);
 
   const handleReserveServico = () => {
     setIsSheetOpen(true);
   };
 
-  const timeList = useMemo(() => {
-    if (!date) {
-      return [];
-    }
-
-    const now = new Date(); // data atual do dispositivo do usuário.
-
-    return generateDayTimeList(date).filter((time) => {
-      const timeHour = Number(time.split(':')[0]);
-      const timeMinute = Number(time.split(':')[1]);
-
-      // se a data for a data atual e o horário for anterior ao horário atual, vai removê-lo da lista. (implementação minha)
-      if (
-        date.getDate() === now.getDate() &&
-        date.getMonth() === now.getMonth() &&
-        date.getFullYear() === now.getFullYear()
-      ) {
-        if (
-          now.getHours() > timeHour ||
-          (now.getHours() === timeHour && now.getMinutes() > timeMinute)
-        ) {
-          return false;
-        }
-      }
-
-      const agendamento = haveDayAgendamentos.find((agendamento) => {
-        const agendamentoDate = new Date(agendamento.data);
-        const agendamentoHour = agendamentoDate.getHours();
-        const agendamentoMinute = agendamentoDate.getMinutes();
-
-        return agendamentoHour === timeHour && agendamentoMinute === timeMinute;
-      });
-
-      if (!agendamento) {
-        return true;
-      }
-
-      return false;
-    });
-  }, [date, haveDayAgendamentos]);
+  // Horários calculados no servidor: expediente, jornada do profissional,
+  // bloqueios, duração do serviço e agenda do Google.
+  const {
+    slots: timeList,
+    carregando: carregandoHorarios,
+    mensagem: mensagemIndisponibilidade
+  } = useHorariosDisponiveis({
+    funcionarioId: funcionario.id,
+    servicoId: servico.id,
+    data: date,
+    ignorarAgendamentoId: agendamentoId || undefined
+  });
 
   const handleSelectHour = useCallback((time: string) => {
     setHour(time);
@@ -108,22 +74,7 @@ export const AgendamentoAdminItem = ({
     setHour(undefined);
   }, []);
 
-  useEffect(() => {
-    if (!date) {
-      return;
-    }
-
-    const refreshAvailableHours = async () => {
-      const dayAgendamentos = await getDayAgendamentos(funcionario.id, date);
-
-      setHaveDayAgendamentos(dayAgendamentos);
-    };
-
-    refreshAvailableHours();
-  }, [date, funcionario.id]);
-
   const handleAgendamentoSubmit = async () => {
-    event?.preventDefault();
     setSubmitIsLoading(true);
     try {
       if (!date || !hour || !clienteId || !funcionario || !servico) {
@@ -134,35 +85,36 @@ export const AgendamentoAdminItem = ({
       const dateMinute = Number(hour.split(':')[1]);
       const selectedDate = setMinutes(setHours(date, dateHour), dateMinute);
 
-      if (agendamentoId !== '') {
-        await updateAgendamento({
-          id: agendamentoId,
-          servicoId: servico.id,
-          funcionarioId: funcionario.id,
-          data: selectedDate,
-          usuarioId: clienteId
-        });
-      } else {
-        await saveAgendamento({
-          servicoId: servico.id,
-          funcionarioId: funcionario.id,
-          data: selectedDate,
-          usuarioId: clienteId
-        });
+      const resultado =
+        agendamentoId !== ''
+          ? await updateAgendamento({
+              id: agendamentoId,
+              servicoId: servico.id,
+              funcionarioId: funcionario.id,
+              data: selectedDate,
+              usuarioId: clienteId
+            })
+          : await saveAgendamento({
+              servicoId: servico.id,
+              funcionarioId: funcionario.id,
+              data: selectedDate,
+              usuarioId: clienteId
+            });
+
+      if (!resultado.ok) {
+        toast.error(resultado.erro, { position: 'top-center' });
+        return;
       }
+
       setIsSheetOpen(false);
-      toast('Sua reserva foi agendada com sucesso.', {
+      toast.success('Agendamento salvo com sucesso.', {
         position: 'top-center'
       });
 
       setDate(undefined);
       setHour(undefined);
-    } catch (error) {
-      console.error(error);
     } finally {
-      setTimeout(() => {
-        setSubmitIsLoading(false);
-      }, 4000);
+      setSubmitIsLoading(false);
     }
   };
 
@@ -172,10 +124,7 @@ export const AgendamentoAdminItem = ({
         <Image
           width={128}
           height={128}
-          src={
-            servico.foto ??
-            'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'
-          }
+          src={fotoOuFallback(servico.foto)}
           alt={servico.nome}
           className='object-fill transition-all group-hover:scale-105 group-hover:transition-all'
         />
@@ -183,7 +132,7 @@ export const AgendamentoAdminItem = ({
 
       <div className='flex flex-4 flex-col justify-between gap-1'>
         <h2 className='font-bold tracking-tight'>{servico.nome}</h2>
-        <p className='text-sm text-gray-400'>{servico.duracao}</p>
+        <p className='text-muted-foreground text-sm'>{servico.duracao} min</p>
 
         <div className='mt-2 flex items-center justify-between'>
           <span className='text-primary text-sm font-bold uppercase'>
@@ -219,21 +168,33 @@ export const AgendamentoAdminItem = ({
                 </div>
 
                 {date && (
-                  <div className='border-secondary flex flex-wrap gap-3 overflow-x-auto border-b px-5 py-6'>
-                    {timeList.length > 0 ? (
-                      timeList.map((time, index) => (
-                        <Button
-                          key={index}
-                          onClick={() => handleSelectHour(time)}
-                          variant={hour === time ? 'default' : 'outline'}
-                          className='rounded-full text-sm font-bold'
-                        >
-                          {time}
-                        </Button>
-                      ))
+                  <div className='border-secondary border-b px-5 py-6'>
+                    {carregandoHorarios ? (
+                      <div className='flex flex-wrap gap-3'>
+                        {Array.from({ length: 6 }).map((_, indice) => (
+                          <Skeleton
+                            key={indice}
+                            className='h-9 w-20 rounded-full'
+                          />
+                        ))}
+                      </div>
+                    ) : timeList.length > 0 ? (
+                      <div className='flex flex-wrap gap-3'>
+                        {timeList.map((time) => (
+                          <Button
+                            key={time}
+                            onClick={() => handleSelectHour(time)}
+                            variant={hour === time ? 'default' : 'outline'}
+                            className='rounded-full text-sm font-bold'
+                          >
+                            {time}
+                          </Button>
+                        ))}
+                      </div>
                     ) : (
-                      <p className='mx-auto py-2 text-center text-gray-400 uppercase'>
-                        Sem datas disponíveis!
+                      <p className='text-muted-foreground py-2 text-center text-sm'>
+                        {mensagemIndisponibilidade ??
+                          'Não há horários livres nesta data.'}
                       </p>
                     )}
                   </div>

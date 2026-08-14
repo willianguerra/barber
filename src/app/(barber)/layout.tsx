@@ -1,21 +1,13 @@
-import type { Metadata } from 'next';
-
 import '../globals.css';
 
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 
-export const metadata: Metadata = {
-  icons: {
-    shortcut: { url: '/favicon.ico' }
-  },
-  title: {
-    template: 'testeeeeee',
-    default: 'testeeeeee'
-  },
-  description: 'Catálogos de barbearias em sua mão'
-};
-
+/**
+ * Sem `metadata` aqui de propósito: título, descrição e favicon são gerados no
+ * layout raiz a partir de Configurações → Empresa. Redeclarar neste layout
+ * sobrescreveria a configuração da barbearia por um valor fixo.
+ */
 export default function RootLayout({
   children
 }: Readonly<{

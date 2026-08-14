@@ -5,6 +5,12 @@ import { v2 as cloudinary } from 'cloudinary';
 import { z } from 'zod';
 
 import prisma from '@/lib/prisma';
+import {
+  ipDaRequisicao,
+  REGRAS,
+  respostaRateLimit,
+  verificarRateLimit
+} from '@/lib/rate-limit';
 import { USER_ROLES } from '@/lib/roles';
 
 export const runtime = 'nodejs';
@@ -69,6 +75,14 @@ async function uploadUserImage(file: File, publicId: string) {
 }
 
 export async function POST(req: Request) {
+  // Antes de ler o corpo: cadastro faz upload de imagem e hash bcrypt, então
+  // deixar passar para depois seria pagar o custo da tentativa abusiva.
+  const limite = await verificarRateLimit(REGRAS.cadastro, ipDaRequisicao(req));
+
+  if (!limite.permitido) {
+    return respostaRateLimit(limite);
+  }
+
   try {
     const formData = await req.formData();
     const parsed = CadastroSchema.safeParse({
@@ -85,9 +99,11 @@ export async function POST(req: Request) {
       );
     }
 
+    // A foto é opcional: quem não enviar fica com o avatar padrão.
     const fotoFile = formData.get('foto');
+    const temFoto = fotoFile instanceof File && fotoFile.size > 0;
 
-    if (!isValidImage(fotoFile)) {
+    if (temFoto && !isValidImage(fotoFile)) {
       return jsonError('Envie uma imagem JPG, PNG ou WebP de ate 700KB.', 400);
     }
 
@@ -111,7 +127,7 @@ export async function POST(req: Request) {
       }
     });
 
-    if (existingUser?.email.toLowerCase() === email) {
+    if (existingUser?.email?.toLowerCase() === email) {
       return jsonError('Ja existe um usuario com este email.', 409);
     }
 
@@ -122,7 +138,7 @@ export async function POST(req: Request) {
     const usuarioId = randomUUID();
     const [hashedPassword, uploadResult] = await Promise.all([
       bcrypt.hash(senha, 12),
-      uploadUserImage(fotoFile, usuarioId)
+      temFoto ? uploadUserImage(fotoFile, usuarioId) : Promise.resolve(null)
     ]);
 
     const usuario = await prisma.usuario.create({
@@ -131,7 +147,7 @@ export async function POST(req: Request) {
         nome,
         email,
         senha: hashedPassword,
-        foto: uploadResult.secure_url,
+        foto: uploadResult?.secure_url ?? null,
         telefone,
         role: USER_ROLES.CLIENTE
       },

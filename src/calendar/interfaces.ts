@@ -22,6 +22,10 @@ export interface IEvent {
   startDate: string; // ISO string
   endDate: string; // ISO string
   color: TEventColor; // Ex: 'blue', 'red', etc
+  /** `AgendamentoStatus` do Prisma — decide quais ações a agenda oferece. */
+  status: string;
+  valor: number;
+  pagamento: { status: string; metodo: string | null } | null;
   usuario: {
     nome: string;
     id: string;

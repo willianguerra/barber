@@ -6,6 +6,7 @@ import { Funcionario } from '@prisma/client';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { fotoOuFallback } from '@/lib/images';
 
 interface FuncionariosItemProps {
   funcionario: Funcionario;
@@ -19,7 +20,7 @@ export const FuncionariosItem = ({ funcionario }: FuncionariosItemProps) => {
           <div className='relative flex h-40 w-full flex-4 overflow-hidden rounded-2xl'>
             <Image
               fill
-              src={funcionario.foto}
+              src={fotoOuFallback(funcionario.foto)}
               alt={funcionario.nome}
               className='object-fill transition-all group-hover:scale-105 group-hover:transition-all'
             />

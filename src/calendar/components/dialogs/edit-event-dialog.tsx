@@ -38,7 +38,6 @@ import { eventSchema } from '@/calendar/schemas';
 
 import type { IEvent } from '@/calendar/interfaces';
 import type { TEventFormData } from '@/calendar/schemas';
-import { updateAgendamento } from '@/app/(barber)/profissionais/[id]/_components/actions/update-agendamento';
 import { AgendamentoAdminItem2 } from '../agendamento-admin-item2';
 
 interface IProps {
@@ -47,7 +46,7 @@ interface IProps {
 }
 
 export function EditEventDialog({ children, event }: IProps) {
-  const { isOpen, onClose, onToggle } = useDisclosure();
+  const { isOpen, onToggle } = useDisclosure();
   const { users, funcionarios, servicos } = useCalendar();
 
   const form = useForm<TEventFormData>({
@@ -70,18 +69,19 @@ export function EditEventDialog({ children, event }: IProps) {
     'usuarioId'
   ]);
 
-  const onSubmit = async (values: TEventFormData) => {
-    // const data = new Date(values.startDate);
-    // data.setHours(values.startTime.hour, values.startTime.minute);
-    // await updateAgendamento({
-    //   id: event.id,
-    //   usuarioId: values.usuarioId,
-    //   funcionarioId: values.funcionarioId,
-    //   servicoId: values.servicoId,
-    //   data
-    // });
-    // onClose();
-  };
+  // A gravação acontece em `AgendamentoAdminItem2`, junto da escolha do novo
+  // horário — é ele que conhece a grade de disponibilidade. Este formulário só
+  // seleciona cliente, profissional e serviço.
+  const funcionarioSelecionado = funcionarios.find(
+    (funcionario) => funcionario.id === watchFuncionario
+  );
+  const servicoSelecionado = servicos.find(
+    (servico) => servico.id === watchServico
+  );
+
+  const podeEscolherHorario = Boolean(
+    watchCliente && funcionarioSelecionado && servicoSelecionado
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={onToggle}>
@@ -89,17 +89,17 @@ export function EditEventDialog({ children, event }: IProps) {
 
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Event</DialogTitle>
+          <DialogTitle>Editar agendamento</DialogTitle>
           <DialogDescription>
-            This is just and example of how to use the form. In a real
-            application, you would call the API to update the event
+            Ajuste cliente, profissional ou serviço e escolha o novo horário. A
+            disponibilidade é recalculada a cada mudança.
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
           <form
             id='agendamento-form'
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={(evento) => evento.preventDefault()}
             className='grid gap-4 py-4'
           >
             <FormField
@@ -177,24 +177,17 @@ export function EditEventDialog({ children, event }: IProps) {
               )}
             />
 
-            {watchFuncionario !== '' &&
-              watchServico !== '' &&
-              watchCliente !== '' && (
-                <AgendamentoAdminItem2
-                  agendamentoId={event.id}
-                  clienteId={event.usuario.id}
-                  funcionario={
-                    funcionarios.filter(
-                      (funcionario) => funcionario.id === event.funcionario.id
-                    )[0]
-                  }
-                  servico={
-                    servicos.filter(
-                      (servico) => servico.id === event.servico.id
-                    )[0]
-                  }
-                />
-              )}
+            {/* Os valores vêm do que está selecionado agora, não do evento
+                original: sem isso, trocar de profissional na lista acima não
+                mudava nada ao salvar. */}
+            {podeEscolherHorario && (
+              <AgendamentoAdminItem2
+                agendamentoId={event.id}
+                clienteId={watchCliente}
+                funcionario={funcionarioSelecionado!}
+                servico={servicoSelecionado!}
+              />
+            )}
           </form>
         </Form>
 

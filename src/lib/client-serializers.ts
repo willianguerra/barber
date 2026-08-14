@@ -30,7 +30,7 @@ type AgendamentoLike = {
   funcionario: {
     id: string;
     nome: string;
-    foto: string;
+    foto: string | null;
     telefone?: string | null;
   };
 };

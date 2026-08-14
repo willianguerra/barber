@@ -1,12 +1,15 @@
 import type { IEvent } from '@/calendar/interfaces';
 import {
-  ACTIVE_AGENDAMENTO_STATUSES,
   assertAgendamentoSlotAvailable,
   buildAgendamentoData
 } from '@/lib/agendamentos';
-import { forbiddenResponse, requireAdminSession } from '@/lib/auth-guards';
+import { assertHorarioDentroDasRegras } from '@/lib/disponibilidade';
+import { aposCriarAgendamento } from '@/lib/agendamentos-efeitos';
+import { registrarAuditoria } from '@/lib/audit';
+import { logger } from '@/lib/logger';
+import { forbiddenResponse, requirePermissao } from '@/lib/auth-guards';
 import prisma from '@/lib/prisma';
-import { AgendamentoOrigem } from '@prisma/client';
+import { AgendamentoOrigem, AgendamentoStatus } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -18,7 +21,7 @@ const AgendamentoSchema = z.object({
 });
 
 export async function GET() {
-  const session = await requireAdminSession();
+  const session = await requirePermissao('agenda.ver');
 
   if (!session) {
     return forbiddenResponse();
@@ -26,11 +29,17 @@ export async function GET() {
 
   const agendamentos = await prisma.agendamento.findMany({
     where: {
-      status: {
-        in: [...ACTIVE_AGENDAMENTO_STATUSES]
-      }
+      // Concluído e falta continuam na agenda: é ali que a recepção registra o
+      // pagamento depois do atendimento. Só cancelado sai da grade.
+      status: { not: AgendamentoStatus.CANCELADO }
     },
     include: {
+      pagamento: {
+        select: {
+          status: true,
+          metodo: true
+        }
+      },
       usuario: {
         select: {
           id: true,
@@ -65,6 +74,11 @@ export async function GET() {
       startDate: start.toISOString(),
       endDate: end.toISOString(),
       color: ag.servico.color,
+      status: ag.status,
+      valor: ag.valor.toNumber(),
+      pagamento: ag.pagamento
+        ? { status: ag.pagamento.status, metodo: ag.pagamento.metodo }
+        : null,
       usuario: {
         id: ag.usuario.id,
         nome: ag.usuario.nome
@@ -87,7 +101,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const session = await requireAdminSession();
+  const session = await requirePermissao('agendamento.criar');
 
   if (!session) {
     return forbiddenResponse();
@@ -112,12 +126,25 @@ export async function POST(req: Request) {
         tx
       );
 
+      // Admin e recepção agendam por telefone, então a antecedência mínima
+      // (que existe para o fluxo público) não se aplica — mas o expediente sim.
+      await assertHorarioDentroDasRegras(
+        {
+          funcionarioId: agendamentoData.funcionarioId,
+          inicio: agendamentoData.data,
+          duracaoMinutos: agendamentoData.duracaoMinutos,
+          ignorarAntecedencia: true
+        },
+        tx
+      );
+
       await assertAgendamentoSlotAvailable(
         {
           funcionarioId: agendamentoData.funcionarioId,
           usuarioId: agendamentoData.usuarioId,
           inicio: agendamentoData.data,
-          fim: agendamentoData.fim
+          fim: agendamentoData.fim,
+          intervaloApos: agendamentoData.intervaloApos
         },
         tx
       );
@@ -136,14 +163,36 @@ export async function POST(req: Request) {
       return created;
     });
 
+    await registrarAuditoria({
+      usuarioId: session.user.id,
+      acao: 'agendamento.criado',
+      entidade: 'Agendamento',
+      entidadeId: agendamento.id,
+      detalhes: { origem: 'painel' }
+    });
+
+    await aposCriarAgendamento(agendamento.id);
+
     return NextResponse.json(agendamento, { status: 201 });
   } catch (error) {
+    // As validações de domínio lançam `Error` com mensagem escrita para o
+    // usuário ("Profissional já possui agendamento neste horário"). Qualquer
+    // outra coisa — Prisma, rede — vira mensagem genérica: detalhe de banco
+    // não vai para o cliente.
+    const conflito = error instanceof Error && error.name === 'Error';
+
+    logger.error('Falha ao criar agendamento pelo painel', {
+      userId: session.user.id,
+      erro: error
+    });
+
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : 'Erro ao criar agendamento.'
+        error: conflito
+          ? (error as Error).message
+          : 'Não foi possível criar o agendamento. Tente novamente.'
       },
-      { status: 409 }
+      { status: conflito ? 409 : 500 }
     );
   }
 }

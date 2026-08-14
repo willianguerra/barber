@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 
 import { Button } from './ui/button';
+import { fotoOuFallback } from '@/lib/images';
 import { Dialog } from './ui/dialog';
 import {
   Sheet,
@@ -18,10 +19,11 @@ import {
 } from './ui/sheet';
 import { SignInDialog } from './signin-dialog';
 import { SignOutDialog } from './signout-dialog';
-import { USER_ROLES } from '@/lib/roles';
+import { isPapelAdministrativo } from '@/lib/roles';
 
 import {
   CalendarDays,
+  CalendarPlus,
   Home,
   LayoutDashboard,
   LogIn,
@@ -39,7 +41,8 @@ export const HamburgerMenu = () => {
   const user = data?.user;
   const isAuthenticated = status === 'authenticated';
   const isLoading = status === 'loading';
-  const isAdmin = user?.role === USER_ROLES.ADMIN;
+  // Recepção e profissional também têm painel — só o que veem lá dentro muda.
+  const temPainel = isPapelAdministrativo(user?.role);
 
   const openSignIn = () => {
     setSheetOpen(false);
@@ -83,10 +86,7 @@ export const HamburgerMenu = () => {
 
           <div className='border-secondary flex items-center gap-3 border-b px-5 py-6'>
             <Image
-              src={
-                user?.image ??
-                'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'
-              }
+              src={fotoOuFallback(user?.image)}
               alt={user?.name ?? 'Usuario'}
               width={44}
               height={44}
@@ -115,6 +115,18 @@ export const HamburgerMenu = () => {
               </Link>
             </SheetClose>
 
+            <SheetClose asChild>
+              <Link href='/agendar' prefetch className='w-full'>
+                <Button
+                  variant='outline'
+                  className='flex w-full items-center justify-start gap-2 rounded-lg'
+                >
+                  <CalendarPlus size={16} />
+                  Agendar horário
+                </Button>
+              </Link>
+            </SheetClose>
+
             <Button
               variant='outline'
               onClick={goToBookings}
@@ -125,7 +137,7 @@ export const HamburgerMenu = () => {
               Agendamentos
             </Button>
 
-            {isAdmin && (
+            {temPainel && (
               <SheetClose asChild>
                 <Link href='/admin/dashboard' prefetch className='w-full'>
                   <Button

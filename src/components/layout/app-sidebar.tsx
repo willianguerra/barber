@@ -1,14 +1,9 @@
 'use client';
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger
-} from '@/components/ui/collapsible';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -24,112 +19,111 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
   useSidebar
 } from '@/components/ui/sidebar';
-import { navItems } from '@/constants/data';
-import {
-  BadgeCheck,
-  Bell,
-  ChevronRight,
-  ChevronsUpDown,
-  CreditCard,
-  GalleryVerticalEnd,
-  LogOut
-} from 'lucide-react';
+import { navGroups } from '@/constants/data';
+import { ChevronsUpDown, LogOut, Scissors, UserCog } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
-import { Icons } from '../icons';
 
-export const company = {
-  name: 'Acme Inc',
-  logo: GalleryVerticalEnd,
-  plan: 'Enterprise'
+import { Icons } from '../icons';
+import { iniciais } from '@/lib/images';
+import { papelTem, ROTULOS_PAPEL, isUserRole } from '@/lib/roles';
+
+export type IdentidadeSidebar = {
+  nome: string;
+  logo: string | null;
+  logoCompacta: string | null;
 };
 
-export default function AppSidebar() {
+export default function AppSidebar({
+  identidade
+}: {
+  identidade: IdentidadeSidebar;
+}) {
   const { data: session } = useSession();
   const pathname = usePathname();
-  const { state, isMobile } = useSidebar();
+  const { state } = useSidebar();
+
+  const papel = session?.user?.role;
+  const recolhida = state === 'collapsed';
+
+  // Só mostra o que o papel do usuário realmente consegue abrir.
+  const gruposVisiveis = navGroups
+    .map((grupo) => ({
+      ...grupo,
+      itens: grupo.itens.filter((item) => papelTem(papel, item.permissao))
+    }))
+    .filter((grupo) => grupo.itens.length > 0);
+
+  const logoExibida = recolhida
+    ? (identidade.logoCompacta ?? identidade.logo)
+    : (identidade.logo ?? identidade.logoCompacta);
 
   return (
     <Sidebar collapsible='icon'>
       <SidebarHeader>
-        <div className='text-sidebar-accent-foreground flex gap-2 py-2'>
-          <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg'>
-            <company.logo className='size-4' />
+        <Link
+          href='/admin/dashboard/overview'
+          className='text-sidebar-accent-foreground flex items-center gap-2 py-2'
+        >
+          <div className='bg-sidebar-primary text-sidebar-primary-foreground relative flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
+            {logoExibida ? (
+              <Image
+                src={logoExibida}
+                alt={identidade.nome}
+                fill
+                className='object-contain p-1'
+              />
+            ) : (
+              <Scissors className='size-4' />
+            )}
           </div>
           <div className='grid flex-1 text-left text-sm leading-tight'>
-            <span className='truncate font-semibold'>{company.name}</span>
-            <span className='truncate text-xs'>{company.plan}</span>
+            <span className='truncate font-semibold'>{identidade.nome}</span>
+            {isUserRole(papel) && (
+              <span className='truncate text-xs'>{ROTULOS_PAPEL[papel]}</span>
+            )}
           </div>
-        </div>
+        </Link>
       </SidebarHeader>
+
       <SidebarContent className='overflow-x-hidden'>
-        <SidebarGroup>
-          <SidebarGroupLabel>Overview</SidebarGroupLabel>
-          <SidebarMenu>
-            {navItems.map((item) => {
-              const Icon = item.icon ? Icons[item.icon] : Icons.logo;
-              return item?.items && item?.items?.length > 0 ? (
-                <Collapsible
-                  key={item.title}
-                  asChild
-                  defaultOpen={item.isActive}
-                  className='group/collapsible'
-                >
-                  <SidebarMenuItem>
-                    <CollapsibleTrigger asChild>
-                      <SidebarMenuButton
-                        tooltip={item.title}
-                        isActive={pathname === item.url}
-                      >
-                        {item.icon && <Icon />}
+        {gruposVisiveis.map((grupo) => (
+          <SidebarGroup key={grupo.titulo}>
+            <SidebarGroupLabel>{grupo.titulo}</SidebarGroupLabel>
+            <SidebarMenu>
+              {grupo.itens.map((item) => {
+                const Icon = item.icon ? Icons[item.icon] : Icons.logo;
+                // `startsWith` para que sub-rotas (ex.: Configurações →
+                // Aparência) mantenham o item pai marcado.
+                const base = item.url.split('?')[0];
+                const ativo = pathname.startsWith(base);
+
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      tooltip={item.title}
+                      isActive={ativo}
+                    >
+                      <Link href={item.url}>
+                        <Icon />
                         <span>{item.title}</span>
-                        <ChevronRight className='ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90' />
-                      </SidebarMenuButton>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                      <SidebarMenuSub>
-                        {item.items?.map((subItem) => (
-                          <SidebarMenuSubItem key={subItem.title}>
-                            <SidebarMenuSubButton
-                              asChild
-                              isActive={pathname === subItem.url}
-                            >
-                              <Link href={subItem.url}>
-                                <span>{subItem.title}</span>
-                              </Link>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        ))}
-                      </SidebarMenuSub>
-                    </CollapsibleContent>
+                      </Link>
+                    </SidebarMenuButton>
                   </SidebarMenuItem>
-                </Collapsible>
-              ) : (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    tooltip={item.title}
-                    isActive={pathname === item.url}
-                  >
-                    <Link href={item.url}>
-                      <Icon />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              );
-            })}
-          </SidebarMenu>
-        </SidebarGroup>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
+
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -141,11 +135,11 @@ export default function AppSidebar() {
                 >
                   <Avatar className='h-8 w-8 rounded-lg'>
                     <AvatarImage
-                      src={session?.user?.image || ''}
+                      src={session?.user?.image || undefined}
                       alt={session?.user?.name || ''}
                     />
                     <AvatarFallback className='rounded-lg'>
-                      {session?.user?.name?.slice(0, 2)?.toUpperCase() || 'CN'}
+                      {iniciais(session?.user?.name)}
                     </AvatarFallback>
                   </Avatar>
                   <div className='grid flex-1 text-left text-sm leading-tight'>
@@ -169,12 +163,11 @@ export default function AppSidebar() {
                   <div className='flex items-center gap-2 px-1 py-1.5 text-left text-sm'>
                     <Avatar className='h-8 w-8 rounded-lg'>
                       <AvatarImage
-                        src={session?.user?.image || ''}
+                        src={session?.user?.image || undefined}
                         alt={session?.user?.name || ''}
                       />
                       <AvatarFallback className='rounded-lg'>
-                        {session?.user?.name?.slice(0, 2)?.toUpperCase() ||
-                          'CN'}
+                        {iniciais(session?.user?.name)}
                       </AvatarFallback>
                     </Avatar>
                     <div className='grid flex-1 text-left text-sm leading-tight'>
@@ -182,7 +175,6 @@ export default function AppSidebar() {
                         {session?.user?.name || ''}
                       </span>
                       <span className='truncate text-xs'>
-                        {' '}
                         {session?.user?.email || ''}
                       </span>
                     </div>
@@ -190,24 +182,18 @@ export default function AppSidebar() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
 
-                <DropdownMenuGroup>
-                  <DropdownMenuItem>
-                    <BadgeCheck />
-                    Account
+                {papelTem(papel, 'configuracao.gerenciar') && (
+                  <DropdownMenuItem asChild>
+                    <Link href='/admin/dashboard/configuracoes/empresa'>
+                      <UserCog />
+                      Configurações
+                    </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <CreditCard />
-                    Billing
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <Bell />
-                    Notifications
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => signOut()}>
+                )}
+
+                <DropdownMenuItem onClick={() => signOut({ callbackUrl: '/' })}>
                   <LogOut />
-                  Log out
+                  Sair
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -2,7 +2,7 @@ export type FuncionarioClientData = {
   id: string;
   nome: string;
   email?: string;
-  foto: string;
+  foto: string | null;
   telefone: string | null;
   ativo?: boolean;
 };
@@ -32,7 +32,7 @@ export type AgendamentoItemData = {
   funcionario: {
     id: string;
     nome: string;
-    foto: string;
+    foto: string | null;
     telefone?: string | null;
   };
 };

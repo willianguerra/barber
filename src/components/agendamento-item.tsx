@@ -17,6 +17,7 @@ import {
 } from './ui/sheet';
 
 import { CancelarAgendamento } from './actions/cancelar-agendamento';
+import { fotoOuFallback, iniciais } from '@/lib/images';
 
 import { format, isPast } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -52,15 +53,20 @@ export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
   const handleCancelAgendamento = async () => {
     setSubmitIsLoading(true);
     setIsSheetOpen(false);
+
     try {
-      await CancelarAgendamento(agendamento.id);
+      const resultado = await CancelarAgendamento(agendamento.id);
+
+      if (!resultado.ok) {
+        // Prazo de cancelamento estourado, política desligada etc.
+        toast.error(resultado.erro, { position: 'top-center' });
+        return;
+      }
 
       setIsConfirming(false);
-      toast('Sua reserva foi cancelada com sucesso.', {
+      toast.success('Sua reserva foi cancelada com sucesso.', {
         position: 'top-center'
       });
-    } catch (error) {
-      console.error(error);
     } finally {
       setSubmitIsLoading(false);
     }
@@ -88,8 +94,12 @@ export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
 
                   <div className='flex items-center gap-2 text-center'>
                     <Avatar className='size-8'>
-                      <AvatarImage src={agendamento.funcionario.foto} />
-                      <AvatarFallback>N/A</AvatarFallback>
+                      <AvatarImage
+                        src={agendamento.funcionario.foto ?? undefined}
+                      />
+                      <AvatarFallback>
+                        {iniciais(agendamento.funcionario.nome)}
+                      </AvatarFallback>
                     </Avatar>
 
                     <h3 className='2md:text-base text-base sm:text-xs'>
@@ -107,7 +117,7 @@ export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
 
                   <p className='text-4xl'>{format(agendamentoDate, 'dd')}</p>
 
-                  <p>{format(agendamentoDate, 'hh:mm')}</p>
+                  <p>{format(agendamentoDate, 'HH:mm')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -139,10 +149,7 @@ export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
                   <CardContent className='flex items-center justify-center gap-4 p-2'>
                     <Avatar className='size-8 md:size-12'>
                       <AvatarImage
-                        src={
-                          agendamento.funcionario.foto ??
-                          'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'
-                        }
+                        src={fotoOuFallback(agendamento.funcionario.foto)}
                       />
                     </Avatar>
 
@@ -193,7 +200,7 @@ export const AgendamentoItem = ({ agendamento }: AgendamentoItemProps) => {
                   <div className='flex items-center justify-between'>
                     <h3 className='text-gray-400'>Horário</h3>
 
-                    <p>{format(agendamentoDate, 'hh:mm')}</p>
+                    <p>{format(agendamentoDate, 'HH:mm')}</p>
                   </div>
 
                   <div className='flex items-center justify-between'>

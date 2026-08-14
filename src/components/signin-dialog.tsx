@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
 import { useState } from 'react';
@@ -117,7 +118,7 @@ export function SignInDialog({ onAuthenticated }: SignInDialogProps) {
                 </p>
               )}
 
-              <div className='mt-1 mb-3'>
+              <div className='mt-1 mb-3 space-y-1'>
                 <div className='mt-0 flex items-center gap-2'>
                   <span className='text-sm text-gray-400'>Nao tem conta?</span>
 
@@ -131,6 +132,13 @@ export function SignInDialog({ onAuthenticated }: SignInDialogProps) {
                     <RegisterDialog setOpenRegisterDialog={setRegisterUser} />
                   </Dialog>
                 </div>
+
+                <Link
+                  href='/recuperar-senha'
+                  className='text-sm text-gray-400 underline underline-offset-4'
+                >
+                  Esqueci minha senha
+                </Link>
               </div>
               <Button type='submit' className='w-full' disabled={isLoading}>
                 {isLoading ? 'Entrando...' : 'Login'}

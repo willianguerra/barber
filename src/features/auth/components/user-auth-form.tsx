@@ -11,6 +11,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getSession, signIn } from 'next-auth/react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
@@ -103,6 +104,15 @@ export default function UserAuthForm() {
         <Button disabled={loading} className='ml-auto w-full' type='submit'>
           Login
         </Button>
+
+        <p className='text-muted-foreground pt-1 text-center text-sm'>
+          <Link
+            href='/recuperar-senha'
+            className='underline underline-offset-4'
+          >
+            Esqueci minha senha
+          </Link>
+        </p>
       </form>
     </Form>
   );

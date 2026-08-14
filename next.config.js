@@ -1,45 +1,21 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
+    // Só os hosts que o produto realmente usa: uploads (Cloudinary) e a foto de
+    // perfil de quem entra com o Google. Imagens de exemplo ficam em /public.
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'utfs.io',
-        port: ''
-      },
-      {
-        protocol: 'https',
-        hostname: 'static.wixstatic.com',
-        pathname: '/**'
-      },
-      {
-        protocol: 'https',
-        hostname: 'img.freepik.com',
-        pathname: '/**'
-      },
-      {
-        protocol: 'https',
-        hostname: 'cdn.pixabay.com',
+        hostname: 'res.cloudinary.com',
         pathname: '/**'
       },
       {
         protocol: 'https',
         hostname: 'lh3.googleusercontent.com',
         pathname: '/**'
-      },
-      {
-        protocol: 'https',
-        hostname: 'api.slingacademy.com',
-        pathname: '/**'
-      },
-      {
-        protocol: 'https',
-        hostname: 'res.cloudinary.com',
-        pathname: '/**'
       }
     ]
-  },
-  transpilePackages: ['geist']
+  }
 };
 
 module.exports = nextConfig;

@@ -1,112 +1,92 @@
 import { NavItem } from 'types';
+import type { Permissao } from '@/lib/roles';
 
-export type Product = {
-  photo_url: string;
-  name: string;
-  description: string;
-  created_at: string;
-  price: number;
-  id: number;
-  category: string;
-  updated_at: string;
+/**
+ * Navegação do painel. Também alimenta a busca por comando (Cmd/Ctrl+K).
+ *
+ * Cada item declara a permissão necessária; a sidebar filtra pelo papel do
+ * usuário, então recepção e profissional não veem menus que levariam a um
+ * redirecionamento. O middleware e cada rota checam de novo no servidor — o
+ * filtro aqui é conveniência, não segurança.
+ */
+export type NavGroup = {
+  titulo: string;
+  itens: (NavItem & { permissao: Permissao })[];
 };
 
-//Info: The following data is used for the sidebar navigation and Cmd K bar.
-export const navItems: NavItem[] = [
+export const navGroups: NavGroup[] = [
   {
-    title: 'Dashboard',
-    url: '/admin/dashboard/overview',
-    icon: 'dashboard',
-    isActive: false,
-    shortcut: ['d', 'd'],
-    items: [] // Empty array as there are no child items for Dashboard
-  },
-  {
-    title: 'Agendamentos',
-    url: '/admin/dashboard/agendamento?view=agenda',
-    icon: 'notebookpen',
-    isActive: false,
-    shortcut: ['d', 'd'],
-    items: [] // Empty array as there are no child items for Dashboard
-  },
-  {
-    title: 'Cadastros',
-    url: '#', // Placeholder as there is no direct link for the parent
-    icon: 'billing',
-    isActive: true,
-    items: [
+    titulo: 'Principal',
+    itens: [
       {
-        title: 'Funcionários',
+        title: 'Dashboard',
+        url: '/admin/dashboard/overview',
+        icon: 'dashboard',
+        shortcut: ['d', 'd'],
+        permissao: 'dashboard.ver',
+        items: []
+      },
+      {
+        title: 'Agenda',
+        url: '/admin/dashboard/agendamento?view=agenda',
+        icon: 'notebookpen',
+        shortcut: ['a', 'a'],
+        permissao: 'agenda.ver',
+        items: []
+      },
+      {
+        title: 'Clientes',
+        url: '/admin/dashboard/clientes',
+        icon: 'user',
+        shortcut: ['c', 'c'],
+        permissao: 'cliente.ver',
+        items: []
+      }
+    ]
+  },
+  {
+    titulo: 'Gestão',
+    itens: [
+      {
+        title: 'Profissionais',
         url: '/admin/dashboard/funcionarios',
         icon: 'userPen',
-        shortcut: ['m', 'm']
+        shortcut: ['p', 'p'],
+        permissao: 'profissional.gerenciar',
+        items: []
       },
       {
         title: 'Serviços',
-        shortcut: ['l', 'l'],
         url: '/admin/dashboard/servicos',
-        icon: 'close'
+        icon: 'scissors',
+        shortcut: ['s', 's'],
+        permissao: 'servico.gerenciar',
+        items: []
+      },
+      {
+        title: 'Financeiro',
+        url: '/admin/dashboard/financeiro',
+        icon: 'wallet',
+        shortcut: ['f', 'f'],
+        permissao: 'financeiro.ver',
+        items: []
+      }
+    ]
+  },
+  {
+    titulo: 'Sistema',
+    itens: [
+      {
+        title: 'Configurações',
+        url: '/admin/dashboard/configuracoes/empresa',
+        icon: 'settings',
+        shortcut: ['g', 'g'],
+        permissao: 'configuracao.gerenciar',
+        items: []
       }
     ]
   }
-  // {
-  //   title: 'Kanban',
-  //   url: '/admin/dashboard/kanban',
-  //   icon: 'kanban',
-  //   shortcut: ['k', 'k'],
-  //   isActive: false,
-  //   items: [] // No child items
-  // }
 ];
 
-export interface SaleUser {
-  id: number;
-  name: string;
-  email: string;
-  amount: string;
-  image: string;
-  initials: string;
-}
-
-export const recentSalesData: SaleUser[] = [
-  {
-    id: 1,
-    name: 'Olivia Martin',
-    email: 'olivia.martin@email.com',
-    amount: '+$1,999.00',
-    image: 'https://api.slingacademy.com/public/sample-users/1.png',
-    initials: 'OM'
-  },
-  {
-    id: 2,
-    name: 'Jackson Lee',
-    email: 'jackson.lee@email.com',
-    amount: '+$39.00',
-    image: 'https://api.slingacademy.com/public/sample-users/2.png',
-    initials: 'JL'
-  },
-  {
-    id: 3,
-    name: 'Isabella Nguyen',
-    email: 'isabella.nguyen@email.com',
-    amount: '+$299.00',
-    image: 'https://api.slingacademy.com/public/sample-users/3.png',
-    initials: 'IN'
-  },
-  {
-    id: 4,
-    name: 'William Kim',
-    email: 'will@email.com',
-    amount: '+$99.00',
-    image: 'https://api.slingacademy.com/public/sample-users/4.png',
-    initials: 'WK'
-  },
-  {
-    id: 5,
-    name: 'Sofia Davis',
-    email: 'sofia.davis@email.com',
-    amount: '+$39.00',
-    image: 'https://api.slingacademy.com/public/sample-users/5.png',
-    initials: 'SD'
-  }
-];
+/** Lista achatada, para a paleta de comandos. */
+export const navItems: NavItem[] = navGroups.flatMap((grupo) => grupo.itens);
